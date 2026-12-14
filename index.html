@@ -85,7 +85,14 @@ input[type=color]{height:44px;padding:4px}input[type=range]{padding:0;border:0;b
 .filebtn{font:600 15px/44px inherit;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);cursor:pointer;margin:0}
 .info .btns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 #share{position:fixed;inset:0;background:#0007;z-index:20;display:flex;align-items:flex-end;justify-content:center}
-#share[hidden],#signin[hidden]{display:none}
+#share[hidden],#signin[hidden],#shops[hidden]{display:none}
+#shops{position:fixed;inset:0;background:#0007;z-index:20;display:flex;align-items:flex-end;justify-content:center}
+#shops .box{background:var(--card);color:var(--ink);width:min(560px,100%);border-radius:16px 16px 0 0;padding:18px;display:flex;flex-direction:column;gap:10px;max-height:92%;overflow:auto}
+#shops h2{margin:0}#shops p{margin:0;color:var(--mute);font-size:14px}#shops .box>button{width:100%}
+.shlist{display:flex;flex-direction:column;gap:10px}
+.shop{border:1px solid var(--line);border-radius:10px;padding:12px}
+.shop b{font-size:16px}.shop .t{display:inline-block;font-size:12px;font-weight:700;background:light-dark(#eef3fb,#1d2a40);border-radius:6px;padding:2px 8px;margin-left:6px}
+.shop .d{color:var(--mute);font-size:14px;margin:4px 0}.shop ul{margin:6px 0;padding-left:18px;font-size:14px}.shop .ln{display:flex;flex-wrap:wrap;gap:12px;font-size:14px}
 #signin{position:fixed;inset:0;background:#0007;z-index:20;display:flex;align-items:flex-end;justify-content:center}
 #signin .box{background:var(--card);color:var(--ink);width:min(520px,100%);border-radius:16px 16px 0 0;padding:18px;display:flex;flex-direction:column;gap:10px;max-height:100%;overflow:auto}
 #signin h2{margin:0}#signin p{margin:0;color:var(--mute);font-size:14px}#signin .box>button{width:100%}
@@ -131,6 +138,7 @@ input[type=color]{height:44px;padding:4px}input[type=range]{padding:0;border:0;b
 <div class="bar">
 <button class="go" id="dl" type="button">Download PDF</button>
 <button type="button" id="pv" style="margin-left:6px">Preview whole book</button>
+<button type="button" id="findShop" style="margin:6px 0 0 6px">Find a print shop</button>
 <div class="status" id="status" role="status"></div>
 </div>
 </div>
@@ -158,6 +166,7 @@ footer{border-top:1px solid var(--line);padding:18px 16px;text-align:center;font
 <li>Supervisor review and out-of-service tag pages at the back.</li>
 <li>Page sizes: 6 × 9.5 in, 5.5 × 8.5 in, Letter, A4 or your own size.</li>
 <li>Team sharing: make one book and share it with your crew to view and print.</li>
+<li>Binding choices (coil, 3-hole punch, glued spine, stapled booklet) with the right margins, and a print shop finder near you.</li>
 </ul>
 <h2>Printing your log book</h2>
 <p>Take the PDF to any print shop, or upload it to an online printer, and ask for coil binding so the book lies flat while you write. Print the cover on cardstock. Your settings stay on your own device, and nothing is uploaded.</p>
@@ -179,6 +188,16 @@ footer{border-top:1px solid var(--line);padding:18px 16px;text-align:center;font
 <div class="bh"><strong id="bkPos">Page 1</strong><button type="button" id="bkClose">Close</button></div>
 <div class="bpage" id="bkPage"></div>
 <div class="bnav"><button type="button" id="bkPrev" aria-label="Previous page">‹ Prev</button><input id="bkRange" type="range" min="1" value="1" aria-label="Go to page"><button type="button" id="bkNext" aria-label="Next page">Next ›</button></div>
+</div></div>
+<div id="shops" hidden role="dialog" aria-label="Print shops near you"><div class="box">
+<h2>Print shops near you</h2>
+<p>Find shops that can print and bind your log book. Call ahead to confirm what they offer and the price.</p>
+<button type="button" class="go" id="shMe" style="max-width:none">Use my location</button>
+<form id="shCity" style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end"><div><label for="shCityIn">Or type a city</label><input id="shCityIn" placeholder="Calgary, AB" autocomplete="address-level2"></div><button type="submit">Search</button></form>
+<p id="shStat" role="status" style="color:var(--ink)"></p>
+<div id="shList" class="shlist"></div>
+<p style="font-size:12px">Shop data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Services listed are what these kinds of shops usually offer.</p>
+<button type="button" id="shopClose">Close</button>
 </div></div>
 <div id="share" hidden role="dialog" aria-label="Share book"><div class="box">
 <h2 id="shTitle">Share</h2>
@@ -616,6 +635,34 @@ $('teamEmails').value=on&&SH&&SH.team?SH.team.join('\n'):'';$('teamHint').textCo
 $('teamSave').addEventListener('click',()=>{if(!USER||!SH)return;const me=(USER.email||'').toLowerCase();
 const list=[...new Set($('teamEmails').value.split(/[\s,;]+/).map(x=>x.trim().toLowerCase()).filter(x=>/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x)&&x!==me))].slice(0,50);
 SH.team=list;SH.updated=Date.now();persist();$('teamEmails').value=list.join('\n');$('teamMsg').textContent=list.length?`Shared with ${list.length} ${list.length===1?'person':'people'}.`:'Team access removed.'});
+/* print shops */
+const KIND=[
+[/staples|bureau en gros/i,'Office supply print centre',['Black and white and colour printing','Coil, comb and other binding','Cardstock covers and laminating','Order online, same-day pickup at many stores']],
+[/ups store/i,'Print and ship store',['Document printing and copies','Binding and laminating','Posters and signs']],
+[/fedex/i,'Print and ship store',['Document printing and copies','Binding and laminating','Posters, signs and banners']],
+[/minuteman|allegra|pip|kwik ?kopy|print three|printing plus/i,'Commercial printer',['Bulk and booklet printing','Coil and perfect binding','Business cards, forms and signs','Quotes for large orders']]];
+const shopInfo=t=>{const n=t.name||'';for(const[re,k,sv]of KIND)if(re.test(n))return[k,sv];
+if(t.craft==='printer'||t.shop==='printing')return['Commercial printer',['Bulk and booklet printing','Often offers binding: ask for coil','Quotes for large orders']];
+return['Copy and print shop',['Copies and document printing','Many offer binding: ask about coil','Cardstock covers on request']]};
+const kmBetween=(a,b,c,d)=>{const R=6371,r=Math.PI/180,x=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
+async function findShops(lat,lon){$('shStat').textContent='Looking for print shops…';$('shList').innerHTML='';
+const R=25000,a=`(around:${R},${lat},${lon})`;
+const q=`[out:json][timeout:25];(nwr["shop"="copyshop"]${a};nwr["craft"="printer"]${a};nwr["shop"="printing"]${a};nwr["name"~"Staples|UPS Store|FedEx Office|Minuteman Press|Bureau en Gros",i]${a};);out center tags 80;`;
+try{const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}});if(!r.ok)throw 0;const j=await r.json();
+const seen=new Set();const L=j.elements.map(e=>{const t=e.tags||{},la=e.lat??e.center?.lat,lo=e.lon??e.center?.lon;return{t,la,lo,km:kmBetween(lat,lon,la,lo)}}).filter(x=>x.t.name&&x.la!=null&&!(x.t.shop==='stationery'&&!/staples|bureau en gros/i.test(x.t.name))).filter(x=>{const k=x.t.name+Math.round(x.la*1e3);if(seen.has(k))return false;seen.add(k);return true}).sort((x,y)=>x.km-y.km).slice(0,25);
+if(!L.length){$('shStat').textContent='No print shops found within 25 km. Try a bigger city nearby.';return}
+$('shStat').textContent=`${L.length} print shops within 25 km, closest first.`;
+$('shList').innerHTML=L.map(({t,la,lo,km})=>{const[k,sv]=shopInfo(t);const addr=[[t['addr:housenumber'],t['addr:street']].filter(Boolean).join(' '),t['addr:city']].filter(Boolean).join(', ');
+const web=t.website||t['contact:website']||'',ph=t.phone||t['contact:phone']||'';const maps='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(t.name+' '+la+','+lo);
+return`<div class="shop"><b>${esc(t.name)}</b><span class="t">${esc(k)}</span><div class="d">${km.toFixed(1)} km away${addr?' · '+esc(addr):''}</div><ul>${sv.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+<div class="ln"><a href="${esc(maps)}">Directions</a>${/^https:\/\//.test(web)?`<a href="${esc(web)}">Website</a>`:''}${ph?`<span>Phone: ${esc(ph)}</span>`:''}</div></div>`}).join('')}
+catch(e){$('shStat').textContent='Could not load print shops right now. Check your connection and try again.'}}
+$('findShop').addEventListener('click',()=>{$('shops').hidden=false;$('shMe').focus()});
+$('shopClose').addEventListener('click',()=>{$('shops').hidden=true});$('shops').addEventListener('click',e=>{if(e.target===$('shops'))$('shops').hidden=true});
+$('shMe').addEventListener('click',()=>{if(!navigator.geolocation){$('shStat').textContent='Location is not available here. Type your city instead.';return}
+$('shStat').textContent='Getting your location…';navigator.geolocation.getCurrentPosition(p=>findShops(p.coords.latitude,p.coords.longitude),()=>{$('shStat').textContent='Location was not shared. Type your city instead.'},{timeout:15000,maximumAge:600000})});
+$('shCity').addEventListener('submit',async e=>{e.preventDefault();const c=$('shCityIn').value.trim();if(!c)return;$('shStat').textContent='Finding '+c+'…';
+try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+encodeURIComponent(c));const j=await r.json();if(!j.length)throw 0;findShops(+j[0].lat,+j[0].lon)}catch(x){$('shStat').textContent='Could not find that city. Try adding the province or state.'}});
 /* undo */
 let UNDO=[],LAST=null,NOUNDO=false;
 function track(){const j=JSON.stringify(S);if(LAST!==null&&j!==LAST&&!NOUNDO){UNDO.push(LAST);if(UNDO.length>60)UNDO.shift()}LAST=j;NOUNDO=false;$('undo').disabled=!UNDO.length}
