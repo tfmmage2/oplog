@@ -61,15 +61,44 @@ header h1{flex:1;font-size:22px}
 .checks{display:flex;flex-direction:column;gap:2px;margin-top:12px}.checks label{display:flex;gap:10px;align-items:center;min-height:40px;font-size:15px;color:var(--ink)}.checks input{width:22px;height:22px}
 input[type=color]{height:44px;padding:4px}input[type=range]{padding:0;border:0;background:none;height:44px}
 </style>
+<style>
+#back{background:none;color:#fff;border-color:#555;font-size:15px;padding:0 12px}
+#bname{flex:1;background:#1c1c1c;color:#fff;border-color:#333;font-weight:700;font-size:17px}
+.lib{max-width:1240px;margin:0 auto;padding:16px}
+.lib h2{font-size:22px;margin:8px 0 12px}
+.books{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px}
+.bk{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.bk .open{padding:0;border:0;background:none;min-height:0;display:block;text-align:left;color:var(--ink);font-weight:400}
+.bk svg{display:block;width:100%;height:auto;border-radius:4px;box-shadow:0 1px 4px #0003}
+.bk b{display:block;font-size:16px;margin-top:8px;overflow-wrap:anywhere}.bk small{color:var(--mute);font-size:13px}
+.acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.acts button{font-size:14px;padding:0 4px;min-height:40px}.acts .del{grid-column:span 2}
+.acts .del.sure{background:#b3261e;color:#fff;border-color:#b3261e}
+.presetgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.presetgrid button{min-height:64px;text-align:left;padding:10px 14px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;line-height:1.25}
+.presetgrid small{font-weight:400;color:var(--mute);font-size:13px}
+.note{color:var(--mute);font-size:14px;margin:10px 0 0}
+</style>
 <header>
-<h1>OpLog</h1>
-<button id="edit" type="button" aria-expanded="false" aria-controls="panel">Edit</button>
+<button id="back" type="button" hidden>‹ My books</button>
+<h1 id="brand">OpLog</h1>
+<input id="bname" aria-label="Book name" hidden>
+<button id="edit" type="button" aria-expanded="false" aria-controls="panel" hidden>Edit</button>
 </header>
+<section class="lib" id="lib">
+<p style="margin:0 0 14px;font-size:17px"><strong>Build and print your own operator log book.</strong> Start a new book or open one you've made.</p>
+<h2>My books</h2>
+<div class="books" id="books"></div>
+<p class="note">Your books are saved in this browser on this device. Nobody else can see or change them.</p>
+<h2 style="margin-top:28px">Start a new book</h2>
+<div class="presetgrid" id="presetBooks"></div>
+</section>
+<div id="ed" hidden>
 <p class="tip"><strong style="color:var(--ink)">Build and print your own operator log book.</strong> Tap a page, or Edit, to change it. Changes show on every page it repeats on.</p>
 <div class="prev" id="prev" aria-label="Pages"></div>
 <div class="bar">
 <button class="go" id="dl" type="button">Download PDF</button>
 <div class="status" id="status" role="status"></div>
+</div>
 </div>
 <style>
 .about{max-width:760px;margin:0 auto;padding:8px 16px 48px}
@@ -164,10 +193,22 @@ const DEF={size:'6x9.5',coverPages:1,step:1,fill:'lined',per:3,pages:122,opsPage
 lines:[['Purpose:','',''],['Date:','','Time:'],['HWH:','@','OAT:'],['Glycol:','@',''],['CHW:','@',''],['System Pressure:','','']],
 ops:'Title:\nName:\nABSA Number:',c1:'YOUR',c2:'COMPANY',c3:'Operator\nLog Book',c4:'Building:\nStart Date:\nEnd Date:',cv:null};
 const LOOKS={'Black':{bg:'#000000',ink:'#ffffff',align:'left',tpos:'middle',k1:1,k2:1,kt:1,bw:2.25,italic:true,bar:true,box:true,lw:.5,boxc:'#ffffff'},'White':{bg:'#ffffff',ink:'#111111',align:'left',tpos:'middle',k1:1,k2:1,kt:1,bw:2.25,italic:true,bar:true,box:true,lw:.5,boxc:'#ffffff'},'Navy':{bg:'#13294b',ink:'#ffffff',align:'center',tpos:'under',k1:.9,k2:.9,kt:1,bw:1.5,italic:false,bar:true,box:true,lw:.5,boxc:'#ffffff'},'Plain':{bg:'#ffffff',ink:'#111111',align:'center',tpos:'under',k1:.8,k2:.8,kt:1.2,bw:0,italic:false,bar:false,box:true,lw:.5,boxc:'#ffffff'}};
-const KEY='logbook-editor-public-v1';
-let S;try{S=Object.assign(structuredClone(DEF),JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S=structuredClone(DEF)}
-const fixCv=()=>{S.cv=Object.assign(structuredClone(LOOKS['Black']),S.cv||{})};fixCv();let LOGO=null;try{LOGO=JSON.parse(localStorage.getItem(KEY+'-logo')||'null')}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const L=(lines,notes=3)=>({lines,notes});
+const PRESETS={
+rounds:{name:'HWH / Glycol / CHW rounds',desc:'Heating, glycol and chilled water with outside air',...L(DEF.lines)},
+steam:{name:'Steam boiler log',desc:'Pressure, water level, stack temp and tests',...L([['Purpose:','',''],['Date:','','Time:'],['Boiler #:','','OAT:'],['Steam Pressure:','',''],['Water Level:','','Stack Temp:'],['Feedwater Temp:','',''],['Blowdown:','','LWCO Test:']],2)},
+chiller:{name:'Chiller plant log',desc:'Chilled and condenser water, load and refrigerant',...L([['Purpose:','',''],['Date:','','Time:'],['CHW Supply:','/','Return:'],['CW Supply:','/','Return:'],['Chiller Load %:','','Amps:'],['Suction:','/','Discharge:'],['Cooling Tower:','','OAT:']],2)},
+walk:{name:'Building walk-through',desc:'Areas checked, issues and work orders',...L([['Purpose:','',''],['Date:','','Time:'],['Areas Checked:','',''],['Issues Found:','',''],['Work Order #:','','']],4)},
+blank:{name:'Blank lined log',desc:'Just date and time, then open lines',...L([['Date:','','Time:']],8)}};
+const BKEY='oplog-library-v1';
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+let LIB={books:[]};try{LIB=JSON.parse(localStorage.getItem(BKEY)||'null')||{books:[]}}catch(e){}
+if(!LIB.books.length){let old=null;try{old=JSON.parse(localStorage.getItem('logbook-editor-public-v1')||'null')}catch(e){}
+if(old)LIB.books.push({id:uid(),name:'My log book',updated:Date.now(),S:Object.assign(structuredClone(DEF),old),logo:null})}
+let S=structuredClone(DEF),CUR=null,LOGO=null;
+const fixCv=()=>{S.cv=Object.assign(structuredClone(LOOKS['Black']),S.cv||{})};fixCv();
+const persist=()=>{try{localStorage.setItem(BKEY,JSON.stringify(LIB));return true}catch(e){const st=$('status');if(st)st.textContent='Could not save: this device is out of space. Try a smaller logo or delete an old book.';return false}};
+const save=()=>{if(!CUR)return;CUR.S=S;CUR.logo=LOGO;CUR.updated=Date.now();persist()};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const BLUE='#9fb9e3',RED='#e9a3ad';
@@ -260,7 +301,7 @@ $('addLine').addEventListener('click',()=>{S.lines.push(['New line:','','']);dra
 const fields=['notes','sig','size','per','step','fill','ops','c1','c2','c3','c4'];
 function fill(){fields.forEach(f=>$(f).value=S[f]);drawLines()}
 fields.forEach(f=>$(f).addEventListener('input',()=>{let v=$(f).value;if(['notes','per','step'].includes(f))v=Math.max(1,parseInt(v)||0);S[f]=v;render()}));
-$('reset').addEventListener('click',()=>{S=structuredClone(DEF);fixCv();fillCv();fill();render()});
+$('reset').addEventListener('click',()=>{const keep=S.cv;S=structuredClone(DEF);S.cv=keep;fixCv();fillCv();fill();render()});
 
 let dl=null;
 $('dl').addEventListener('click',async()=>{const st=$('status');
@@ -270,8 +311,8 @@ st.textContent='Making the PDF…';
 const[W,H]=dims();const doc=new jspdf.jsPDF({unit:'pt',format:[W,H]});const p=pdfP(doc);
 cover(p);for(let i=1;i<+S.coverPages;i++){doc.addPage([W,H]);cover(p)}for(let i=0;i<+S.opsPages;i++){doc.addPage([W,H]);opsPage(p)}
 for(let i=0,k=0;i<+S.pages;i++){doc.addPage([W,H]);if(i%(+S.step||1)===0)logPage(p,++k);else fillPage(p)}
-if(!dl){const u=URL.createObjectURL(doc.output('blob'));const a=document.createElement('a');a.href=u;a.download='Operator Log Book.pdf';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);st.textContent='Downloaded.';return}
-try{await dl.save({filename:'Operator Log Book.pdf',data:doc.output('arraybuffer')});st.textContent='Saved.'}
+if(!dl){const u=URL.createObjectURL(doc.output('blob'));const a=document.createElement('a');a.href=u;a.download=((CUR&&CUR.name)||'Operator Log Book').replace(/[^\w .-]/g,'')+'.pdf';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);st.textContent='Downloaded.';return}
+try{await dl.save({filename:((CUR&&CUR.name)||'Operator Log Book').replace(/[^\w .-]/g,'')+'.pdf',data:doc.output('arraybuffer')});st.textContent='Saved.'}
 catch(e){st.textContent=e&&e.code==='declined'?'Download cancelled.':'Could not save the file here. Try opening the page in a browser.'}});
 
 function openP(t){$('panel').hidden=false;$('edit').setAttribute('aria-expanded','true');
@@ -297,11 +338,40 @@ function fillCv(){document.querySelectorAll('[data-cv]').forEach(el=>{const v=S.
 $('presets').innerHTML=Object.entries(LOOKS).map(([n,l])=>`<button type="button" data-look="${esc(n)}"><i style="background:${l.bg}"></i>${esc(n)}</button>`).join('');
 $('presets').addEventListener('click',e=>{const b=e.target.closest('[data-look]');if(!b)return;S.cv=structuredClone(LOOKS[b.dataset.look]);fillCv();render()});
 document.querySelectorAll('[data-cv]').forEach(el=>el.addEventListener('input',()=>{const k=el.dataset.cv;S.cv[k]=el.type==='checkbox'?el.checked:el.type==='range'?parseFloat(el.value):el.value;render()}));
-$('logo').addEventListener('change',()=>{const f=$('logo').files[0];if(!f)return;const im=new Image();im.onload=()=>{const m=1200/Math.max(im.width,im.height),k=Math.min(1,m);
+$('logo').addEventListener('change',()=>{const f=$('logo').files[0];if(!f)return;const im=new Image();im.onload=()=>{const m=700/Math.max(im.width,im.height),k=Math.min(1,m);
 const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
-LOGO={d:c.toDataURL('image/png'),ar:c.width/c.height};try{localStorage.setItem(KEY+'-logo',JSON.stringify(LOGO))}catch(e){}URL.revokeObjectURL(im.src);render()};im.src=URL.createObjectURL(f)});
-$('noLogo').addEventListener('click',()=>{LOGO=null;$('logo').value='';try{localStorage.removeItem(KEY+'-logo')}catch(e){}render()});
-fillCv();fill();render();
+LOGO={d:c.toDataURL('image/png'),ar:c.width/c.height};URL.revokeObjectURL(im.src);render()};im.src=URL.createObjectURL(f)});
+$('noLogo').addEventListener('click',()=>{LOGO=null;$('logo').value='';render()});
+const when=t=>{const d=new Date(t);return d.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})};
+function thumb(b){const sS=S,sL=LOGO;S=Object.assign(structuredClone(DEF),b.S);fixCv();LOGO=b.logo||null;const[W,H]=dims();const p=svgP();p.rect(0,0,W,H,'#ffffff');cover(p);S=sS;LOGO=sL;
+return`<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${p.o.join('')}</svg>`}
+function showLib(){CUR=null;$('panel').hidden=true;$('ed').hidden=true;$('lib').hidden=false;
+['back','bname','edit'].forEach(i=>$(i).hidden=true);$('brand').hidden=false;
+$('presetBooks').innerHTML=Object.entries(PRESETS).map(([k,v])=>`<button type="button" data-new="${k}">+ ${esc(v.name)}<small>${esc(v.desc)}</small></button>`).join('');
+const bs=[...LIB.books].sort((a,b)=>b.updated-a.updated);
+$('books').innerHTML=bs.length?bs.map(b=>{const r=Object.assign({},DEF,b.S);const n=1+ +r.coverPages-1+ +r.opsPages+ +r.pages;
+return`<div class="bk"><button type="button" class="open" data-open-book="${b.id}" aria-label="Open ${esc(b.name)}">${thumb(b)}<b>${esc(b.name)}</b><small>${n} pages · edited ${when(b.updated)}</small></button>
+<div class="acts"><button type="button" data-ren="${b.id}">Rename</button><button type="button" data-dup="${b.id}">Copy</button><button type="button" class="del" data-del-book="${b.id}">Delete</button></div></div>`}).join(''):'<p class="note" style="margin:0">No books yet. Pick a starting point above.</p>';
+window.scrollTo(0,0)}
+function openBook(id){const b=LIB.books.find(x=>x.id===id);if(!b)return;CUR=b;S=Object.assign(structuredClone(DEF),structuredClone(b.S));fixCv();LOGO=b.logo||null;
+$('lib').hidden=true;$('ed').hidden=false;['back','bname','edit'].forEach(i=>$(i).hidden=false);$('brand').hidden=true;$('bname').value=b.name;$('status').textContent='';
+fillCv();fill();render();window.scrollTo(0,0)}
+function newBook(k){const pr=PRESETS[k];const st=structuredClone(DEF);st.lines=structuredClone(pr.lines);st.notes=pr.notes;st.cv=structuredClone(LOOKS['Black']);
+let name=pr.name,i=2;while(LIB.books.some(b=>b.name===name))name=pr.name+' '+i++;
+const b={id:uid(),name,updated:Date.now(),S:st,logo:null};LIB.books.push(b);persist();openBook(b.id)}
+$('presetBooks').addEventListener('click',e=>{const b=e.target.closest('[data-new]');if(b)newBook(b.dataset.new)});
+$('books').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+if(d.openBook)return openBook(d.openBook);
+if(d.ren){const b=LIB.books.find(x=>x.id===d.ren);const card=t.closest('.bk');const nm=card.querySelector('b');
+const inp=document.createElement('input');inp.value=b.name;inp.setAttribute('aria-label','New name');nm.replaceWith(inp);inp.focus();inp.select();
+const done=()=>{const v=inp.value.trim();if(v){b.name=v;b.updated=Date.now();persist()}showLib()};
+inp.addEventListener('keydown',ev=>{if(ev.key==='Enter')done();if(ev.key==='Escape')showLib()});inp.addEventListener('blur',done);return}
+if(d.dup){const b=LIB.books.find(x=>x.id===d.dup);const c=structuredClone(b);c.id=uid();c.name=b.name+' (copy)';c.updated=Date.now();LIB.books.push(c);persist();showLib();return}
+if(d.delBook){if(!t.classList.contains('sure')){t.classList.add('sure');t.textContent='Tap to delete';setTimeout(()=>{if(t.isConnected){t.classList.remove('sure');t.textContent='Delete'}},4000);return}
+LIB.books=LIB.books.filter(x=>x.id!==d.delBook);persist();showLib()}});
+$('back').addEventListener('click',()=>{save();showLib()});
+$('bname').addEventListener('input',()=>{if(CUR){CUR.name=$('bname').value.trim()||'Untitled book';save()}});
+showLib();
 (async()=>{for(let t=0;t<6&&!window.claude;t++)await new Promise(r=>setTimeout(r,500));
 try{dl=window.claude?await window.claude.use('downloads'):null}catch(e){dl=null}})();
 }
