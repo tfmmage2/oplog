@@ -278,6 +278,13 @@ footer{border-top:1px solid var(--line);padding:18px 16px;text-align:center;font
 <datalist id="units"><option value="°C"><option value="°F"><option value="kPa"><option value="psi"><option value="%"><option value="A"><option value="V"><option value="in. WC"><option value="L/s"><option value="GPM"></datalist>
 <div class="f"><label for="size">Page size (whole book)</label><select id="size"><option value="6x9.5">6 × 9.5 in (notebook)</option><option value="5.5x8.5">5.5 × 8.5 in (half letter)</option><option value="8.5x11">8.5 × 11 in (Letter)</option><option value="a4">A4</option><option value="custom">Custom size</option></select></div>
 <div class="grid2" id="customBox" hidden><div><label for="cw">Width (inches)</label><input id="cw" type="number" min="3" max="17" step="0.1" inputmode="decimal"></div><div><label for="ch">Height (inches)</label><input id="ch" type="number" min="3" max="17" step="0.1" inputmode="decimal"></div></div>
+<h2 style="margin-top:18px">Printing and binding</h2>
+<div class="grid2" style="margin-top:0">
+<div><label for="binding">Binding</label><select id="binding"><option value="coil">Coil / spiral</option><option value="hole">3-hole punch (binder)</option><option value="perfect">Glued spine (paperback)</option><option value="saddle">Stapled booklet</option><option value="none">No binding (clipboard)</option></select></div>
+<div><label for="sides">Printed on</label><select id="sides"><option value="one">One side of each sheet</option><option value="both">Both sides</option></select></div>
+</div>
+<div class="checks" id="cbBox"><label><input type="checkbox" id="coverBlank"> Blank page behind the cover</label></div>
+<p class="info" id="iBind" style="margin-top:10px"></p>
 <p class="hint" id="total" style="margin-top:10px"></p>
 <button type="button" id="reset">Reset everything to original</button>
 </div>
@@ -291,7 +298,7 @@ footer{border-top:1px solid var(--line);padding:18px 16px;text-align:center;font
 {
 const DEF={size:'6x9.5',coverPages:1,step:1,fill:'lined',per:3,pages:122,opsPages:1,notes:3,sig:'Signature:',
 lines:[['Purpose:','',''],['Date:','','Time:'],['HWH:','@','OAT:'],['Glycol:','@',''],['CHW:','@',''],['System Pressure:','','']],
-layout:'entries',cols:'Time\nHWH °C\nGlycol °C\nCHW °C\nPressure kPa\nOAT °C\nInitials',trows:24,review:0,oos:0,cw:6,ch:9,ops:'Title:\nName:\nABSA Number:',c1:'YOUR',c2:'COMPANY',c3:'Operator\nLog Book',c4:'Building:\nStart Date:\nEnd Date:',cv:null};
+binding:'coil',sides:'one',coverBlank:true,layout:'entries',cols:'Time\nHWH °C\nGlycol °C\nCHW °C\nPressure kPa\nOAT °C\nInitials',trows:24,review:0,oos:0,cw:6,ch:9,ops:'Title:\nName:\nABSA Number:',c1:'YOUR',c2:'COMPANY',c3:'Operator\nLog Book',c4:'Building:\nStart Date:\nEnd Date:',cv:null};
 const CVX={deco:'none',ac:'#f2a900',round:false};
 const LOOKS={'Black':{bg:'#000000',ink:'#ffffff',align:'left',tpos:'middle',k1:1,k2:1,kt:1,bw:2.25,italic:true,bar:true,box:true,lw:.5,boxc:'#ffffff',...CVX},'White':{bg:'#ffffff',ink:'#111111',align:'left',tpos:'middle',k1:1,k2:1,kt:1,bw:2.25,italic:true,bar:true,box:true,lw:.5,boxc:'#ffffff'},'Navy':{bg:'#13294b',ink:'#ffffff',align:'center',tpos:'under',k1:.9,k2:.9,kt:1,bw:1.5,italic:false,bar:true,box:true,lw:.5,boxc:'#ffffff'},'Plain':{bg:'#ffffff',ink:'#111111',align:'center',tpos:'under',k1:.8,k2:.8,kt:1.2,bw:0,italic:false,bar:false,box:true,lw:.5,boxc:'#ffffff'},
 'Safety stripe':{bg:'#1c1c1c',ink:'#ffffff',align:'left',tpos:'middle',k1:1,k2:1,kt:1,bw:0,italic:true,bar:true,box:true,lw:.5,boxc:'#ffffff',deco:'diagonal',ac:'#f2a900',round:false},
@@ -370,7 +377,15 @@ function pageList(){const L=[];for(let i=0;i<+S.coverPages;i++)L.push({f:cover,c
 for(let i=0;i<+S.opsPages;i++)L.push({f:opsPage,cap:'Operators'});
 for(let i=0,k=0;i<+S.pages;i++){if(i%(+S.step||1)===0){const n=++k;L.push({f:p=>logPage(p,n),cap:'Log page '+n})}else L.push({f:fillPage,cap:S.fill==='blank'?'Blank page':'Notes'})}
 for(let i=0;i<+S.review;i++)L.push({f:reviewPage,cap:'Supervisor review'});
-for(let i=0;i<+S.oos;i++)L.push({f:oosPage,cap:'Out-of-service and tags'});return L}
+for(let i=0;i<+S.oos;i++)L.push({f:oosPage,cap:'Out-of-service and tags'});
+const two=S.sides==='both';if(two&&S.coverBlank)L.splice(+S.coverPages||1,0,{f:()=>{},cap:'Blank (back of cover)',blank:1});
+const pad=S.binding==='saddle'?4:two?2:1;while(L.length%pad)L.push({f:()=>{},cap:'Blank',blank:1});
+return L.map((pg,i)=>pg.f===cover||pg.blank?pg:{...pg,f:p=>pg.f(bindP(p,i,L.length))})}
+const BIND={coil:'Coil / spiral',hole:'3-hole punch',perfect:'Glued spine',saddle:'Stapled booklet',none:'No binding'};
+function gutter(n){return 72*({coil:.2,hole:.4,saddle:.05,none:0}[S.binding]??(n<=150?.1:n<=300?.2:n<=500?.3:.4))}
+function bindP(p,i,n){const[W]=dims();const g=gutter(n);if(!g)return p;const left=S.sides!=='both'||i%2===0,k=(W-g)/W,o=left?g:0,X=x=>o+x*k;
+return{line:(a,b,c,d,col,w)=>p.line(X(a),b,X(c),d,col,w),rect:(x,y,w,h,f,st,lw,rx)=>p.rect(X(x),y,w*k,h,f,st,lw,rx),text:(t,x,y,fs,op)=>p.text(t,X(x),y,fs,op),
+poly:(pts,f)=>p.poly(pts.map(q=>[X(q[0]),q[1]]),f),img:(d,x,y,w,h)=>p.img(d,X(x),y,w*k,h),width:(t,fs)=>p.width(t,fs)/k}}
 function pageSvg(fn){const[W,H]=dims();const p=svgP();p.rect(0,0,W,H,'#ffffff');fn(p);return`<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${p.o.join('')}</svg>`}
 function buildDoc(){const[W,H]=dims();const doc=new jspdf.jsPDF({unit:'pt',format:[W,H]});const p=pdfP(doc);pageList().forEach((pg,i)=>{if(i)doc.addPage([W,H]);pg.f(p)});return doc}
 function cover(p){const[W,H]=dims();const s=W/432,C=S.cv,ink=C.ink,cen=C.align==='center';
@@ -405,7 +420,7 @@ poly:(pts,f)=>o.push(`<polygon points="${pts.map(q=>q.join(',')).join(' ')}" fil
 text:(t,x,y,fs,op={})=>o.push(`<text x="${x}" y="${y}" font-size="${fs}" font-family="Helvetica,Arial,sans-serif" font-weight="${op.b?700:400}"${op.i?' font-style="italic"':''} fill="${op.color||'#111111'}"${op.align==='right'?' text-anchor="end"':op.align==='center'?' text-anchor="middle"':''}>${esc(t)}</text>`),
 width:(t,fs)=>String(t||'').length*fs*.6,
 img:(d,x,y,w,h)=>o.push(`<image href="${d}" x="${x}" y="${y}" width="${w}" height="${h}"/>`)}}
-function svg(fn,cap,rep,t){const[W,H]=dims();const p=svgP();p.rect(0,0,W,H,'#ffffff');fn(p);
+function svg(fn,cap,rep,t){const[W,H]=dims();const p=svgP();p.rect(0,0,W,H,'#ffffff');fn===cover?fn(p):fn(bindP(p,0,R().end));
 return`<button type="button" class="pg" data-open="${t}" aria-label="Edit ${esc(cap)}"><svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${p.o.join('')}</svg><span class="cap">${esc(cap)}</span><span class="rep">${esc(rep)}</span></button>`}
 
 /* PDF painter */
@@ -431,7 +446,12 @@ $('iOps').innerHTML=r.o0>0?`Repeats <b>${r.o0}×</b>, on <b>${rng(...r.o)}</b>.`
 $('iLog').innerHTML=(st>1?`<b>${L} log pages</b> on ${['','','every other page','every 3rd page','every 4th page'][st]} of <b>${rng(...r.l)}</b>, with ${r.n-L} ${S.fill==='blank'?'blank':'notes'} pages between.<br>`:`Repeats <b>${r.n}×</b>, on <b>${rng(...r.l)}</b>.<br>`)+(tbl?`One day per page: ${days} days, about ${(days/365).toFixed(1)} years.`:`${days} days of entries, about ${(days/365).toFixed(1)} years.`);
 const put=(id,v)=>{if(document.activeElement!==$(id))$(id).value=v};
 put('cf',1);put('ct',r.c[1]);put('of',r.o[0]);put('ot',r.o0>0?r.o[1]:r.o[0]-1);put('lf',r.l[0]);put('lt',r.l[1]);
-$('total').textContent=`${total} pages in the whole book.`;track();save()}
+const PLn=pageList(),N=PLn.length,sheets=S.sides==='both'?Math.ceil(N/2):N,two=S.sides==='both',bl=PLn.filter(x=>x.blank).length;
+$('cbBox').hidden=!two;
+const tips={coil:'Leaves extra room on the bound edge so the coil holes miss the writing. Lies flat when open.',hole:'Leaves about 3/4 inch on the bound edge for binder holes. Pages can be added or taken out.',perfect:'Glued like a paperback. The inside margin grows with the page count so nothing disappears into the spine. Does not lie flat.',saddle:'Folded and stapled in the middle. Page count is rounded up to a multiple of 4. Best for thin books, up to about 64 pages.',none:'No extra margin. Good for loose sheets on a clipboard.'};
+$('iBind').innerHTML=`<b>${BIND[S.binding]}</b>: ${tips[S.binding]}`+(S.binding==='saddle'&&N>64?'<br><b>Heads up:</b> this book is over 64 pages, which is too thick to staple well. Try coil binding.':'')+
+`<br>Tell the print shop: <b>${N} pages, ${two?'double-sided':'single-sided'} (${sheets} sheets), black and white, ${BIND[S.binding].toLowerCase()}${S.binding==='none'?'':' binding'}, cover on cardstock.</b>`;
+$('total').textContent=`${N} pages in the whole book`+(bl?`, including ${bl} blank ${bl===1?'page':'pages'} added for printing.`:'.');track();save()}
 const num=id=>parseInt($(id).value)||0;
 const onR={ct:()=>{S.coverPages=Math.max(1,num('ct'))},
 of:()=>{S.coverPages=Math.max(1,num('of')-1)},
@@ -445,8 +465,9 @@ function drawLines(){$('lines').innerHTML=S.lines.map((l,i)=>`<div class="row3" 
 $('lines').addEventListener('input',e=>{const t=e.target;if(t.dataset.i==null)return;S.lines[+t.dataset.i][+t.dataset.k]=t.value;render()});
 $('lines').addEventListener('click',e=>{const d=e.target.dataset.del;if(d==null)return;S.lines.splice(+d,1);drawLines();render()});
 $('addLine').addEventListener('click',()=>{S.lines.push(['New line:','','']);drawLines();render()});
-const fields=['notes','sig','size','per','step','fill','ops','c1','c2','c3','c4','layout','cols','trows','cw','ch','review','oos'];
-function fill(){fields.forEach(f=>$(f).value=S[f]);drawLines()}
+const fields=['notes','sig','size','per','step','fill','ops','c1','c2','c3','c4','layout','cols','trows','cw','ch','review','oos','binding','sides'];
+function fill(){fields.forEach(f=>$(f).value=S[f]);$('coverBlank').checked=!!S.coverBlank;drawLines()}
+$('coverBlank').addEventListener('change',()=>{S.coverBlank=$('coverBlank').checked;render()});
 fields.forEach(f=>$(f).addEventListener('input',()=>{let v=$(f).value;if(['per','step'].includes(f))v=Math.max(1,parseInt(v)||0);if(['notes','trows','review','oos'].includes(f))v=Math.max(0,parseInt(v)||0);if(['cw','ch'].includes(f))v=parseFloat(v)||0;S[f]=v;render()}));
 $('reset').addEventListener('click',()=>{const keep=S.cv;S=structuredClone(DEF);S.cv=keep;fixCv();fillCv();fill();render()});
 
