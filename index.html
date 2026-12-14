@@ -88,6 +88,7 @@ input[type=color]{height:44px;padding:4px}input[type=range]{padding:0;border:0;b
 <header>
 <button id="back" type="button" hidden>‹ My books</button>
 <h1 id="brand">OpLog</h1>
+<button id="acct" type="button" style="background:#fff;color:#000;border-color:#fff">Sign in</button>
 <input id="bname" aria-label="Book name" hidden>
 <button id="edit" type="button" aria-expanded="false" aria-controls="panel" hidden>Edit</button>
 </header>
@@ -97,7 +98,7 @@ input[type=color]{height:44px;padding:4px}input[type=range]{padding:0;border:0;b
 <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0 12px"><h2 style="margin:0;flex:1">My books</h2>
 <label class="filebtn">Open a book file<input id="imp" type="file" accept=".json,.oplog,application/json" hidden></label></div>
 <div class="books" id="books"></div>
-<p class="note">Your books are saved in this browser on this device. Nobody else can see or change them.</p>
+<p class="note" id="libNote">Your books are saved in this browser on this device. Nobody else can see or change them. Sign in to keep them on any device.</p>
 <h2 style="margin-top:28px">Start a new book</h2>
 <div class="presetgrid" id="presetBooks"></div>
 </section>
@@ -204,6 +205,9 @@ footer{border-top:1px solid var(--line);padding:18px 16px;text-align:center;font
 </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script>
 {
 const DEF={size:'6x9.5',coverPages:1,step:1,fill:'lined',per:3,pages:122,opsPages:1,notes:3,sig:'Signature:',
@@ -224,7 +228,14 @@ if(!LIB.books.length){let old=null;try{old=JSON.parse(localStorage.getItem('logb
 if(old)LIB.books.push({id:uid(),name:'My log book',updated:Date.now(),S:Object.assign(structuredClone(DEF),old),logo:null})}
 let S=structuredClone(DEF),CUR=null,LOGO=null;
 const fixCv=()=>{S.cv=Object.assign(structuredClone(LOOKS['Black']),S.cv||{})};fixCv();
-const persist=()=>{try{localStorage.setItem(BKEY,JSON.stringify(LIB));return true}catch(e){const st=$('status');if(st)st.textContent='Could not save: this device is out of space. Try a smaller logo or delete an old book.';return false}};
+let USER=null,DB=null,SYNC={},syncT=null;
+const localSave=()=>{try{localStorage.setItem(BKEY,JSON.stringify(LIB));return true}catch(e){const st=$('status');if(st)st.textContent='Could not save: this device is out of space. Try a smaller logo or delete an old book.';return false}};
+const cref=id=>DB.collection('users').doc(USER.uid).collection('books').doc(id);
+async function cloudSync(){if(!USER||!DB)return;const ids=new Set(LIB.books.map(b=>b.id));
+for(const b of LIB.books)if(SYNC[b.id]!==b.updated){const u=b.updated;try{await cref(b.id).set({name:b.name,updated:u,data:JSON.stringify({S:b.S,logo:b.logo||null})});SYNC[b.id]=u}catch(e){flashErr('Could not save to your account. Check your connection.')}}
+for(const id of Object.keys(SYNC))if(!ids.has(id)){try{await cref(id).delete();delete SYNC[id]}catch(e){}}}
+const persist=()=>{if(USER){clearTimeout(syncT);syncT=setTimeout(cloudSync,800);return true}return localSave()};
+const flashErr=t=>{const st=$('status');if(st)st.textContent=t};
 const save=()=>{if(!CUR)return;CUR.S=S;CUR.logo=LOGO;CUR.updated=Date.now();persist()};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -363,7 +374,7 @@ const when=t=>{const d=new Date(t);return d.toLocaleDateString(undefined,{month:
 function thumb(b){const sS=S,sL=LOGO;S=Object.assign(structuredClone(DEF),b.S);fixCv();LOGO=b.logo||null;const[W,H]=dims();const p=svgP();p.rect(0,0,W,H,'#ffffff');cover(p);S=sS;LOGO=sL;
 return`<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${p.o.join('')}</svg>`}
 function showLib(){CUR=null;$('panel').hidden=true;$('ed').hidden=true;$('lib').hidden=false;
-['back','bname','edit'].forEach(i=>$(i).hidden=true);$('brand').hidden=false;
+['back','bname','edit'].forEach(i=>$(i).hidden=true);$('brand').hidden=false;$('acct').hidden=false;
 $('presetBooks').innerHTML=Object.entries(PRESETS).map(([k,v])=>`<button type="button" data-new="${k}">+ ${esc(v.name)}<small>${esc(v.desc)}</small></button>`).join('');
 const bs=[...LIB.books].sort((a,b)=>b.updated-a.updated);
 $('books').innerHTML=bs.length?bs.map(b=>{const r=Object.assign({},DEF,b.S);const n=1+ +r.coverPages-1+ +r.opsPages+ +r.pages;
@@ -371,7 +382,7 @@ return`<div class="bk"><button type="button" class="open" data-open-book="${b.id
 <div class="acts"><button type="button" data-ren="${b.id}">Rename</button><button type="button" data-dup="${b.id}">Copy</button><button type="button" data-share="${b.id}">Share</button><button type="button" class="del" data-del-book="${b.id}">Delete</button></div></div>`}).join(''):'<p class="note" style="margin:0">No books yet. Pick a starting point above.</p>';
 window.scrollTo(0,0)}
 function openBook(id){const b=LIB.books.find(x=>x.id===id);if(!b)return;CUR=b;S=Object.assign(structuredClone(DEF),structuredClone(b.S));fixCv();LOGO=b.logo||null;
-$('lib').hidden=true;$('ed').hidden=false;['back','bname','edit'].forEach(i=>$(i).hidden=false);$('brand').hidden=true;$('bname').value=b.name;$('status').textContent='';
+$('lib').hidden=true;$('ed').hidden=false;['back','bname','edit'].forEach(i=>$(i).hidden=false);$('brand').hidden=true;$('acct').hidden=true;$('bname').value=b.name;$('status').textContent='';
 fillCv();fill();render();window.scrollTo(0,0)}
 function newBook(k){const pr=PRESETS[k];const st=structuredClone(DEF);st.lines=structuredClone(pr.lines);st.notes=pr.notes;st.cv=structuredClone(LOOKS['Black']);
 let name=pr.name,i=2;while(LIB.books.some(b=>b.name===name))name=pr.name+' '+i++;
@@ -402,21 +413,42 @@ let SH=null;
 function openShare(id){SH=LIB.books.find(x=>x.id===id);if(!SH)return;$('shTitle').textContent='Share “'+SH.name+'”';$('shMsg').textContent='';$('share').hidden=false;$('shLink').focus()}
 $('shClose').addEventListener('click',()=>{$('share').hidden=true});
 $('share').addEventListener('click',e=>{if(e.target===$('share'))$('share').hidden=true});
-$('shLink').addEventListener('click',async()=>{const url=location.origin+location.pathname+'#book='+await pack({name:SH.name,S:SH.S});
+$('shLink').addEventListener('click',async()=>{let url;
+if(USER&&DB){try{const id=uid()+uid();await DB.collection('shares').doc(id).set({owner:USER.uid,name:SH.name,created:Date.now(),data:JSON.stringify({S:SH.S,logo:SH.logo||null})});url=location.origin+location.pathname+'#s='+id}catch(e){}}
+if(!url)url=location.origin+location.pathname+'#book='+await pack({name:SH.name,S:SH.S});
 if(navigator.share){try{await navigator.share({title:SH.name+' – OpLog',url});$('shMsg').textContent='Shared.';return}catch(e){if(e&&e.name==='AbortError')return}}
-try{await navigator.clipboard.writeText(url);$('shMsg').textContent='Link copied. Paste it in a text or email.'+(SH.logo?' The logo is only in the book file.':'')}catch(e){$('shMsg').textContent=url}});
+try{await navigator.clipboard.writeText(url);$('shMsg').textContent='Link copied. Paste it in a text or email.'+(SH.logo&&!url.includes('#s=')?' The logo is only in the book file.':'')}catch(e){$('shMsg').textContent=url}});
 $('shFile').addEventListener('click',()=>{const blob=new Blob([JSON.stringify({oplog:1,name:SH.name,S:SH.S,logo:SH.logo||null})],{type:'application/json'});
 const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=SH.name.replace(/[^\w .-]/g,'')+'.oplog.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);$('shMsg').textContent='Book file downloaded. Send it to anyone, and they tap "Open a book file".'});
 $('imp').addEventListener('change',async()=>{const f=$('imp').files[0];if(!f)return;try{const b=addShared(JSON.parse(await f.text()));showLib();flash('Added “'+b.name+'” to your books.')}catch(e){flash('That file is not an OpLog book.')}$('imp').value=''});
 function flash(t){const el=$('incoming');el.hidden=false;el.textContent=t;setTimeout(()=>{if(el.textContent===t)el.hidden=true},5000)}
-async function checkHash(){const h=location.hash;if(!h.startsWith('#book='))return;let o;try{o=await unpack(h.slice(6))}catch(e){flash('That share link is broken or incomplete.');return}
+async function checkHash(){const h=location.hash;let o;
+if(h.startsWith('#s=')){await FBREADY;if(!DB){flash('Could not open the shared book. Check your connection.');return}
+try{const d=await DB.collection('shares').doc(h.slice(3).replace(/[^\w]/g,'')).get();if(!d.exists)throw 0;const x=d.data();const p=JSON.parse(x.data);o={name:x.name,S:p.S,logo:p.logo}}catch(e){flash('That shared book could not be found. It may have been removed.');return}}
+else if(h.startsWith('#book=')){try{o=await unpack(h.slice(6))}catch(e){flash('That share link is broken or incomplete.');return}}else return;
 const el=$('incoming');el.hidden=false;el.innerHTML='';const p=document.createElement('div');p.textContent='Someone shared “'+String(o.name||'a book')+'” with you.';
 const bt=document.createElement('div');bt.className='btns';bt.innerHTML='<button type="button" class="go" style="width:auto">Add to my books</button><button type="button">No thanks</button>';
 el.append(p,bt);const[add,no]=bt.querySelectorAll('button');
 const clear=()=>{history.replaceState(null,'',location.pathname);el.hidden=true};
 add.addEventListener('click',()=>{try{const b=addShared(o);clear();openBook(b.id)}catch(e){flash('That share link is broken or incomplete.')}});no.addEventListener('click',clear)}
 window.addEventListener('hashchange',checkHash);
-showLib();checkHash();
+let FBREADY_res;const FBREADY=new Promise(r=>FBREADY_res=r);
+function acctUI(){$('acct').textContent=USER?'Sign out':'Sign in';$('acct').setAttribute('aria-label',USER?'Sign out of '+(USER.email||'your account'):'Sign in with Google');
+$('libNote').textContent=USER?`Signed in as ${USER.email||'you'}. Your books are saved to your account, on any device. Only you can see or change them.`:'Your books are saved in this browser on this device. Nobody else can see or change them. Sign in to keep them on any device.'}
+try{if(window.firebase){firebase.initializeApp({apiKey:"AIzaSyDkk0fqV1LwmQ8GdJNJi6gkqDlt19OPFuQ",authDomain:"oplog-1ed6b.firebaseapp.com",projectId:"oplog-1ed6b",storageBucket:"oplog-1ed6b.firebasestorage.app",messagingSenderId:"257666300874",appId:"1:257666300874:web:051df996d5a39878a8ed33"});DB=firebase.firestore();
+firebase.auth().onAuthStateChanged(async u=>{if(u){USER=u;let cloud=[];try{const q=await DB.collection('users').doc(u.uid).collection('books').get();
+cloud=q.docs.map(d=>{const x=d.data();let p={};try{p=JSON.parse(x.data)}catch(e){}return{id:d.id,name:x.name||'Untitled book',updated:x.updated||0,S:Object.assign(structuredClone(DEF),p.S||{}),logo:p.logo||null}})}catch(e){flashErr('Could not load your books from your account.')}
+SYNC={};cloud.forEach(b=>SYNC[b.id]=b.updated);
+let local={books:[]};try{local=JSON.parse(localStorage.getItem(BKEY)||'null')||{books:[]}}catch(e){}
+const mk='oplog-merged-'+u.uid;let merged=false;try{merged=!!localStorage.getItem(mk)}catch(e){}
+if(!merged){const have=new Set(cloud.map(b=>b.id));local.books.forEach(b=>{if(!have.has(b.id))cloud.push(b)});try{localStorage.setItem(mk,'1')}catch(e){}}
+const curId=CUR&&CUR.id;LIB={books:cloud};cloudSync();acctUI();if(curId&&LIB.books.some(b=>b.id===curId))CUR=LIB.books.find(b=>b.id===curId);else showLib()}
+else{USER=null;SYNC={};try{LIB=JSON.parse(localStorage.getItem(BKEY)||'null')||{books:[]}}catch(e){LIB={books:[]}}acctUI();showLib()}
+FBREADY_res()})}else FBREADY_res()}catch(e){FBREADY_res()}
+$('acct').addEventListener('click',async()=>{if(!window.firebase)return flash('Sign-in could not load. Check your connection and reload.');
+if(USER){await firebase.auth().signOut();return}
+const pv=new firebase.auth.GoogleAuthProvider();try{await firebase.auth().signInWithPopup(pv)}catch(e){if(e&&(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment'))firebase.auth().signInWithRedirect(pv);else if(e&&e.code!=='auth/popup-closed-by-user'&&e.code!=='auth/cancelled-popup-request')flash('Sign-in did not work. Please try again.')}});
+acctUI();showLib();checkHash();
 (async()=>{for(let t=0;t<6&&!window.claude;t++)await new Promise(r=>setTimeout(r,500));
 try{dl=window.claude?await window.claude.use('downloads'):null}catch(e){dl=null}})();
 }
