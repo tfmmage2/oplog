@@ -71,12 +71,19 @@ input[type=color]{height:44px;padding:4px}input[type=range]{padding:0;border:0;b
 .bk .open{padding:0;border:0;background:none;min-height:0;display:block;text-align:left;color:var(--ink);font-weight:400}
 .bk svg{display:block;width:100%;height:auto;border-radius:4px;box-shadow:0 1px 4px #0003}
 .bk b{display:block;font-size:16px;margin-top:8px;overflow-wrap:anywhere}.bk small{color:var(--mute);font-size:13px}
-.acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.acts button{font-size:14px;padding:0 4px;min-height:40px}.acts .del{grid-column:span 2}
+.acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.acts button{font-size:14px;padding:0 4px;min-height:40px}.acts .del{grid-column:auto}
 .acts .del.sure{background:#b3261e;color:#fff;border-color:#b3261e}
 .presetgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
 .presetgrid button{min-height:64px;text-align:left;padding:10px 14px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;line-height:1.25}
 .presetgrid small{font-weight:400;color:var(--mute);font-size:13px}
 .note{color:var(--mute);font-size:14px;margin:10px 0 0}
+.filebtn{font:600 15px/44px inherit;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);cursor:pointer;margin:0}
+.info .btns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+#share{position:fixed;inset:0;background:#0007;z-index:20;display:flex;align-items:flex-end;justify-content:center}
+#share[hidden]{display:none}
+#share .box{background:var(--card);color:var(--ink);width:min(520px,100%);border-radius:16px 16px 0 0;padding:18px;display:flex;flex-direction:column;gap:10px}
+#share .box h2{margin:0}#share .box p{margin:0;color:var(--mute);font-size:14px}
+#share .box button{width:100%}
 </style>
 <header>
 <button id="back" type="button" hidden>‹ My books</button>
@@ -86,7 +93,9 @@ input[type=color]{height:44px;padding:4px}input[type=range]{padding:0;border:0;b
 </header>
 <section class="lib" id="lib">
 <p style="margin:0 0 14px;font-size:17px"><strong>Build and print your own operator log book.</strong> Start a new book or open one you've made.</p>
-<h2>My books</h2>
+<div id="incoming" class="info" hidden></div>
+<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0 12px"><h2 style="margin:0;flex:1">My books</h2>
+<label class="filebtn">Open a book file<input id="imp" type="file" accept=".json,.oplog,application/json" hidden></label></div>
 <div class="books" id="books"></div>
 <p class="note">Your books are saved in this browser on this device. Nobody else can see or change them.</p>
 <h2 style="margin-top:28px">Start a new book</h2>
@@ -122,6 +131,14 @@ footer{border-top:1px solid var(--line);padding:18px 16px;text-align:center;font
 <p>Take the PDF to any print shop, or upload it to an online printer, and ask for coil binding so the book lies flat while you write. Print the cover on cardstock. Your settings stay on your own device, and nothing is uploaded.</p>
 </section>
 <footer>OpLog · Free boiler log, chiller log and plant rounds log book maker</footer>
+<div id="share" hidden role="dialog" aria-label="Share book"><div class="box">
+<h2 id="shTitle">Share</h2>
+<p>Anyone you send this to can add their own copy to their books. Your book stays yours: they can't change it.</p>
+<button type="button" class="go" id="shLink" style="max-width:none">Copy share link</button>
+<button type="button" id="shFile">Download book file (includes logo)</button>
+<p id="shMsg" role="status"></p>
+<button type="button" id="shClose">Close</button>
+</div></div>
 <div id="panel" hidden role="dialog" aria-label="Edit pages">
 <div class="ph"><strong>Edit</strong><button type="button" id="done">Done</button></div>
 <div class="tabs" id="tabs">
@@ -351,7 +368,7 @@ $('presetBooks').innerHTML=Object.entries(PRESETS).map(([k,v])=>`<button type="b
 const bs=[...LIB.books].sort((a,b)=>b.updated-a.updated);
 $('books').innerHTML=bs.length?bs.map(b=>{const r=Object.assign({},DEF,b.S);const n=1+ +r.coverPages-1+ +r.opsPages+ +r.pages;
 return`<div class="bk"><button type="button" class="open" data-open-book="${b.id}" aria-label="Open ${esc(b.name)}">${thumb(b)}<b>${esc(b.name)}</b><small>${n} pages · edited ${when(b.updated)}</small></button>
-<div class="acts"><button type="button" data-ren="${b.id}">Rename</button><button type="button" data-dup="${b.id}">Copy</button><button type="button" class="del" data-del-book="${b.id}">Delete</button></div></div>`}).join(''):'<p class="note" style="margin:0">No books yet. Pick a starting point above.</p>';
+<div class="acts"><button type="button" data-ren="${b.id}">Rename</button><button type="button" data-dup="${b.id}">Copy</button><button type="button" data-share="${b.id}">Share</button><button type="button" class="del" data-del-book="${b.id}">Delete</button></div></div>`}).join(''):'<p class="note" style="margin:0">No books yet. Pick a starting point above.</p>';
 window.scrollTo(0,0)}
 function openBook(id){const b=LIB.books.find(x=>x.id===id);if(!b)return;CUR=b;S=Object.assign(structuredClone(DEF),structuredClone(b.S));fixCv();LOGO=b.logo||null;
 $('lib').hidden=true;$('ed').hidden=false;['back','bname','edit'].forEach(i=>$(i).hidden=false);$('brand').hidden=true;$('bname').value=b.name;$('status').textContent='';
@@ -366,12 +383,40 @@ if(d.ren){const b=LIB.books.find(x=>x.id===d.ren);const card=t.closest('.bk');co
 const inp=document.createElement('input');inp.value=b.name;inp.setAttribute('aria-label','New name');nm.replaceWith(inp);inp.focus();inp.select();
 const done=()=>{const v=inp.value.trim();if(v){b.name=v;b.updated=Date.now();persist()}showLib()};
 inp.addEventListener('keydown',ev=>{if(ev.key==='Enter')done();if(ev.key==='Escape')showLib()});inp.addEventListener('blur',done);return}
+if(d.share)return openShare(d.share);
 if(d.dup){const b=LIB.books.find(x=>x.id===d.dup);const c=structuredClone(b);c.id=uid();c.name=b.name+' (copy)';c.updated=Date.now();LIB.books.push(c);persist();showLib();return}
 if(d.delBook){if(!t.classList.contains('sure')){t.classList.add('sure');t.textContent='Tap to delete';setTimeout(()=>{if(t.isConnected){t.classList.remove('sure');t.textContent='Delete'}},4000);return}
 LIB.books=LIB.books.filter(x=>x.id!==d.delBook);persist();showLib()}});
 $('back').addEventListener('click',()=>{save();showLib()});
 $('bname').addEventListener('input',()=>{if(CUR){CUR.name=$('bname').value.trim()||'Untitled book';save()}});
-showLib();
+const b64=u=>{let s='';u.forEach(c=>s+=String.fromCharCode(c));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const unb64=t=>Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+async function pack(o){const st=new Blob([JSON.stringify(o)]).stream().pipeThrough(new CompressionStream('deflate-raw'));return b64(new Uint8Array(await new Response(st).arrayBuffer()))}
+async function unpack(t){const st=new Blob([unb64(t)]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return JSON.parse(await new Response(st).text())}
+function addShared(o){if(!o||typeof o!=='object'||!o.S||typeof o.S!=='object')throw 0;
+const name=String(o.name||'Shared book').slice(0,80);const st=Object.assign(structuredClone(DEF),o.S);
+if(!Array.isArray(st.lines))st.lines=structuredClone(DEF.lines);st.lines=st.lines.filter(Array.isArray).map(l=>[0,1,2].map(i=>String(l[i]??'').slice(0,60)));
+const lg=o.logo&&typeof o.logo.d==='string'&&o.logo.d.startsWith('data:image/png')?{d:o.logo.d,ar:+o.logo.ar||1}:null;
+const b={id:uid(),name,updated:Date.now(),S:st,logo:lg};LIB.books.push(b);persist();return b}
+let SH=null;
+function openShare(id){SH=LIB.books.find(x=>x.id===id);if(!SH)return;$('shTitle').textContent='Share “'+SH.name+'”';$('shMsg').textContent='';$('share').hidden=false;$('shLink').focus()}
+$('shClose').addEventListener('click',()=>{$('share').hidden=true});
+$('share').addEventListener('click',e=>{if(e.target===$('share'))$('share').hidden=true});
+$('shLink').addEventListener('click',async()=>{const url=location.origin+location.pathname+'#book='+await pack({name:SH.name,S:SH.S});
+if(navigator.share){try{await navigator.share({title:SH.name+' – OpLog',url});$('shMsg').textContent='Shared.';return}catch(e){if(e&&e.name==='AbortError')return}}
+try{await navigator.clipboard.writeText(url);$('shMsg').textContent='Link copied. Paste it in a text or email.'+(SH.logo?' The logo is only in the book file.':'')}catch(e){$('shMsg').textContent=url}});
+$('shFile').addEventListener('click',()=>{const blob=new Blob([JSON.stringify({oplog:1,name:SH.name,S:SH.S,logo:SH.logo||null})],{type:'application/json'});
+const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=SH.name.replace(/[^\w .-]/g,'')+'.oplog.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);$('shMsg').textContent='Book file downloaded. Send it to anyone, and they tap "Open a book file".'});
+$('imp').addEventListener('change',async()=>{const f=$('imp').files[0];if(!f)return;try{const b=addShared(JSON.parse(await f.text()));showLib();flash('Added “'+b.name+'” to your books.')}catch(e){flash('That file is not an OpLog book.')}$('imp').value=''});
+function flash(t){const el=$('incoming');el.hidden=false;el.textContent=t;setTimeout(()=>{if(el.textContent===t)el.hidden=true},5000)}
+async function checkHash(){const h=location.hash;if(!h.startsWith('#book='))return;let o;try{o=await unpack(h.slice(6))}catch(e){flash('That share link is broken or incomplete.');return}
+const el=$('incoming');el.hidden=false;el.innerHTML='';const p=document.createElement('div');p.textContent='Someone shared “'+String(o.name||'a book')+'” with you.';
+const bt=document.createElement('div');bt.className='btns';bt.innerHTML='<button type="button" class="go" style="width:auto">Add to my books</button><button type="button">No thanks</button>';
+el.append(p,bt);const[add,no]=bt.querySelectorAll('button');
+const clear=()=>{history.replaceState(null,'',location.pathname);el.hidden=true};
+add.addEventListener('click',()=>{try{const b=addShared(o);clear();openBook(b.id)}catch(e){flash('That share link is broken or incomplete.')}});no.addEventListener('click',clear)}
+window.addEventListener('hashchange',checkHash);
+showLib();checkHash();
 (async()=>{for(let t=0;t<6&&!window.claude;t++)await new Promise(r=>setTimeout(r,500));
 try{dl=window.claude?await window.claude.use('downloads'):null}catch(e){dl=null}})();
 }
