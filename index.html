@@ -647,8 +647,10 @@ return['Copy and print shop',['Copies and document printing','Many offer binding
 const kmBetween=(a,b,c,d)=>{const R=6371,r=Math.PI/180,x=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
 async function findShops(lat,lon){$('shStat').textContent='Looking for print shops…';$('shList').innerHTML='';
 const R=25000,a=`(around:${R},${lat},${lon})`;
-const q=`[out:json][timeout:25];(nwr["shop"="copyshop"]${a};nwr["craft"="printer"]${a};nwr["shop"="printing"]${a};nwr["name"~"Staples|UPS Store|FedEx Office|Minuteman Press|Bureau en Gros",i]${a};);out center tags 80;`;
-try{const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}});if(!r.ok)throw 0;const j=await r.json();
+const q=`[out:json][timeout:25];(nwr["shop"="copyshop"]${a};nwr["craft"="printer"]${a};nwr["shop"="printing"]${a};nwr["brand"="Staples"]${a};nwr["brand"="Bureau en Gros"]${a};nwr["brand"="The UPS Store"]${a};nwr["brand"="FedEx Office"]${a};nwr["brand"="Minuteman Press"]${a};);out center tags 80;`;
+try{let j=null;for(const u of['https://overpass.private.coffee/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass-api.de/api/interpreter']){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),20000);
+try{const r=await fetch(u,{method:'POST',signal:ac.signal,body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}});if(r.ok){const x=await r.json();if(Array.isArray(x.elements)&&!x.remark){j=x;break}}}catch(e){}finally{clearTimeout(tm)}}
+if(!j)throw 0;
 const seen=new Set();const L=j.elements.map(e=>{const t=e.tags||{},la=e.lat??e.center?.lat,lo=e.lon??e.center?.lon;return{t,la,lo,km:kmBetween(lat,lon,la,lo)}}).filter(x=>x.t.name&&x.la!=null&&!(x.t.shop==='stationery'&&!/staples|bureau en gros/i.test(x.t.name))).filter(x=>{const k=x.t.name+Math.round(x.la*1e3);if(seen.has(k))return false;seen.add(k);return true}).sort((x,y)=>x.km-y.km).slice(0,25);
 if(!L.length){$('shStat').textContent='No print shops found within 25 km. Try a bigger city nearby.';return}
 $('shStat').textContent=`${L.length} print shops within 25 km, closest first.`;
