@@ -87,10 +87,23 @@ input[type=color]{height:44px;padding:4px}input[type=range]{padding:0;border:0;b
 #share .box{background:var(--card);color:var(--ink);width:min(520px,100%);border-radius:16px 16px 0 0;padding:18px;display:flex;flex-direction:column;gap:10px}
 #share .box h2{margin:0}#share .box p{margin:0;color:var(--mute);font-size:14px}
 #share .box button{width:100%}
+#share .box{max-height:100%;overflow:auto}
+#book{position:fixed;inset:0;background:#000c;z-index:25;display:flex;align-items:center;justify-content:center;padding:10px}
+#book[hidden]{display:none}
+.bbox{width:min(560px,100%);height:100%;display:flex;flex-direction:column;gap:10px}
+.bh{display:flex;align-items:center;gap:10px;color:#fff}.bh strong{flex:1;font-size:17px}
+.bpage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+.bpage svg{max-width:100%;max-height:100%;background:#fff;box-shadow:0 2px 12px #0008}
+.bnav{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center}
+.bnav input{padding:0;border:0;background:none}
+.go{background:light-dark(#000,#fff)!important;color:light-dark(#fff,#000)!important;border-color:light-dark(#000,#fff)!important}
+:root[data-theme=light] .go{background:#000!important;color:#fff!important}:root[data-theme=dark] .go{background:#fff!important;color:#000!important}
+.row3 .u{grid-column:auto;font-size:14px;padding:6px 8px;min-height:0;height:36px}
 </style>
 <header>
 <button id="back" type="button" hidden>‹ My books</button>
 <h1 id="brand">OpLog</h1>
+<button id="theme" type="button" style="background:none;color:#fff;border-color:#555" aria-label="Colour theme: automatic">Auto</button>
 <button id="acct" type="button" style="background:#fff;color:#000;border-color:#fff">Sign in</button>
 <input id="bname" aria-label="Book name" hidden>
 <button id="edit" type="button" aria-expanded="false" aria-controls="panel" hidden>Edit</button>
@@ -101,15 +114,18 @@ input[type=color]{height:44px;padding:4px}input[type=range]{padding:0;border:0;b
 <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0 12px"><h2 style="margin:0;flex:1">My books</h2>
 <label class="filebtn">Open a book file<input id="imp" type="file" accept=".json,.oplog,application/json" hidden></label></div>
 <div class="books" id="books"></div>
+<div id="teamLib" hidden><h2 style="margin-top:28px">Shared with me</h2><div class="books" id="teamBooks"></div></div>
 <p class="note" id="libNote">Your books are saved in this browser on this device. Nobody else can see or change them. Sign in to keep them on any device.</p>
 <h2 style="margin-top:28px">Start a new book</h2>
 <div class="presetgrid" id="presetBooks"></div>
 </section>
 <div id="ed" hidden>
+<p class="info" id="roNote" hidden style="max-width:1240px;margin:12px 16px 0"></p>
 <p class="tip"><strong style="color:var(--ink)">Build and print your own operator log book.</strong> Tap a page, or Edit, to change it. Changes show on every page it repeats on.</p>
 <div class="prev" id="prev" aria-label="Pages"></div>
 <div class="bar">
 <button class="go" id="dl" type="button">Download PDF</button>
+<button type="button" id="pv" style="margin-left:6px">Preview whole book</button>
 <div class="status" id="status" role="status"></div>
 </div>
 </div>
@@ -117,11 +133,15 @@ input[type=color]{height:44px;padding:4px}input[type=range]{padding:0;border:0;b
 .about{max-width:760px;margin:0 auto;padding:8px 16px 48px}
 .about h2{font-size:22px;margin:28px 0 8px}.about p,.about li{color:var(--ink)}
 .about ul{padding-left:20px}
+.how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.how figure{margin:0}.how svg{display:block;width:100%;height:auto;background:#fff;border-radius:4px;box-shadow:0 1px 4px #0003}.how figcaption{font-size:14px;margin-top:6px}
 footer{border-top:1px solid var(--line);padding:18px 16px;text-align:center;font-size:14px;color:var(--mute)}
 </style>
 <section class="about">
 <h2>A free log book maker for power engineers and building operators</h2>
 <p>OpLog makes printable log books for plant rounds and building checks. Set up the lines you fill in on each round, such as hot water heating, glycol and chilled water temperatures, system pressure and outside air temperature, and every entry in the book follows the same layout. When it looks right, download a print-ready PDF.</p>
+<h2>How it works</h2>
+<div class="how" id="how"></div>
+<p><button type="button" class="go" id="example" style="width:auto;padding:0 18px">Download an example log book (PDF)</button></p>
 <h2>What you can set up</h2>
 <ul>
 <li>Your own log sheet lines, in any order. Drag to rearrange them.</li>
@@ -129,7 +149,10 @@ footer{border-top:1px solid var(--line);padding:18px 16px;text-align:center;font
 <li>An operators page for each person's title, name and certificate number, such as an ABSA number.</li>
 <li>A cover with your company name, colours and logo.</li>
 <li>Log pages on every page or every other page, with lined notes pages between them.</li>
-<li>Two sizes: 6 × 9.5 in notebook size or 8.5 × 11 in Letter.</li>
+<li>Lines or an hourly readings table, with units like °C, kPa and psi printed on the page.</li>
+<li>Supervisor review and out-of-service tag pages at the back.</li>
+<li>Page sizes: 6 × 9.5 in, 5.5 × 8.5 in, Letter, A4 or your own size.</li>
+<li>Team sharing: make one book and share it with your crew to view and print.</li>
 </ul>
 <h2>Printing your log book</h2>
 <p>Take the PDF to any print shop, or upload it to an online printer, and ask for coil binding so the book lies flat while you write. Print the cover on cardstock. Your settings stay on your own device, and nothing is uploaded.</p>
@@ -147,20 +170,33 @@ footer{border-top:1px solid var(--line);padding:18px 16px;text-align:center;font
 <p id="siMsg" role="status" style="color:var(--ink)"></p>
 <button type="button" id="siClose">Close</button>
 </form></div>
+<div id="book" hidden role="dialog" aria-label="Whole book preview"><div class="bbox">
+<div class="bh"><strong id="bkPos">Page 1</strong><button type="button" id="bkClose">Close</button></div>
+<div class="bpage" id="bkPage"></div>
+<div class="bnav"><button type="button" id="bkPrev" aria-label="Previous page">‹ Prev</button><input id="bkRange" type="range" min="1" value="1" aria-label="Go to page"><button type="button" id="bkNext" aria-label="Next page">Next ›</button></div>
+</div></div>
 <div id="share" hidden role="dialog" aria-label="Share book"><div class="box">
 <h2 id="shTitle">Share</h2>
 <p>Anyone you send this to can add their own copy to their books. Your book stays yours: they can't change it.</p>
 <button type="button" class="go" id="shLink" style="max-width:none">Copy share link</button>
 <button type="button" id="shFile">Download book file (includes logo)</button>
 <p id="shMsg" role="status"></p>
+<div id="teamBox" style="border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:8px">
+<h2 style="font-size:18px">Share with my team</h2>
+<p id="teamHint">Team members see this book under "Shared with me" when they sign in with these emails. They can view and print it, and only you can edit it. Your changes show up for them automatically.</p>
+<label for="teamEmails">Team emails (one per line)</label><textarea id="teamEmails" rows="3" placeholder="name@company.com"></textarea>
+<button type="button" id="teamSave">Save team access</button>
+<p id="teamMsg" role="status"></p>
+</div>
 <button type="button" id="shClose">Close</button>
 </div></div>
 <div id="panel" hidden role="dialog" aria-label="Edit pages">
-<div class="ph"><strong>Edit</strong><button type="button" id="done">Done</button></div>
+<div class="ph"><strong>Edit</strong><button type="button" id="undo" disabled>Undo</button><button type="button" id="done">Done</button></div>
 <div class="tabs" id="tabs">
 <button type="button" data-t="cover">Cover</button>
 <button type="button" data-t="ops">Operators</button>
 <button type="button" data-t="log">Log pages</button>
+<button type="button" data-t="back">Back pages</button>
 </div>
 <div class="pb">
 <div class="sec" data-s="cover">
@@ -198,13 +234,30 @@ footer{border-top:1px solid var(--line);padding:18px 16px;text-align:center;font
 <div><label for="ops">Lines for each operator (one per line)</label><textarea id="ops" rows="3"></textarea></div>
 <p class="hint" style="margin-top:10px">To remove the Operators page, set To page one less than From page.</p>
 </div>
+<div class="sec" data-s="back">
+<div class="info" id="iBack"></div>
+<p class="hint">Pages added at the back of the book, after the log pages.</p>
+<div class="grid2" style="margin-top:0">
+<div><label for="review">Supervisor review pages</label><input id="review" type="number" min="0" max="20" inputmode="numeric"></div>
+<div><label for="oos">Out-of-service and tag pages</label><input id="oos" type="number" min="0" max="20" inputmode="numeric"></div>
+</div>
+<p class="hint" style="margin-top:10px">Review pages: date, pages reviewed, reviewed by, signature. Out-of-service pages: date, equipment, reason, tag number, date returned, initials.</p>
+</div>
 <div class="sec" data-s="log">
 <div class="info" id="iLog"></div><div class="grid2" style="margin:0 0 14px"><div><label for="lf">From page</label><input id="lf" type="number" min="1" inputmode="numeric"></div><div><label for="lt">To page</label><input id="lt" type="number" min="1" inputmode="numeric"></div></div>
 <div class="grid2" style="margin-top:0">
 <div><label for="step">Log page on</label><select id="step"><option value="1">Every page</option><option value="2">Every other page</option><option value="3">Every 3rd page</option><option value="4">Every 4th page</option></select></div>
 <div><label for="fill">Pages in between</label><select id="fill"><option value="lined">Lined notes page</option><option value="blank">Blank page</option></select></div>
-<div style="grid-column:span 2"><label for="per">Entries per page</label><select id="per"><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
+<div><label for="layout">Page layout</label><select id="layout"><option value="entries">Entries (lines)</option><option value="table">Table (hourly readings)</option></select></div>
+<div id="perBox"><label for="per">Entries per page</label><select id="per"><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
 </div>
+<div id="tableBox" hidden>
+<h2 style="margin-top:18px">Table columns</h2>
+<p class="hint">One column per line, first one on the left. Add units in the name, like "HWH °C". Each page is one day.</p>
+<textarea id="cols" rows="7"></textarea>
+<div class="grid2"><div><label for="trows">Rows per page</label><input id="trows" type="number" min="4" max="40" inputmode="numeric"></div></div>
+</div>
+<div id="entryBox">
 <h2 style="margin-top:18px">Entry lines</h2>
 <p class="hint">Drag ⠿ to reorder. Left label · middle mark · right label. Each line repeats in every entry.</p>
 <div id="lines"></div>
@@ -213,7 +266,10 @@ footer{border-top:1px solid var(--line);padding:18px 16px;text-align:center;font
 <div><label for="notes">Blank note lines</label><input id="notes" type="number" min="0" max="12" inputmode="numeric"></div>
 <div><label for="sig">Last line (right)</label><input id="sig"></div>
 </div>
-<div class="f"><label for="size">Page size (whole book)</label><select id="size"><option value="6x9.5">6 × 9.5 in</option><option value="8.5x11">8.5 × 11 in (Letter)</option></select></div>
+</div>
+<datalist id="units"><option value="°C"><option value="°F"><option value="kPa"><option value="psi"><option value="%"><option value="A"><option value="V"><option value="in. WC"><option value="L/s"><option value="GPM"></datalist>
+<div class="f"><label for="size">Page size (whole book)</label><select id="size"><option value="6x9.5">6 × 9.5 in (notebook)</option><option value="5.5x8.5">5.5 × 8.5 in (half letter)</option><option value="8.5x11">8.5 × 11 in (Letter)</option><option value="a4">A4</option><option value="custom">Custom size</option></select></div>
+<div class="grid2" id="customBox" hidden><div><label for="cw">Width (inches)</label><input id="cw" type="number" min="3" max="17" step="0.1" inputmode="decimal"></div><div><label for="ch">Height (inches)</label><input id="ch" type="number" min="3" max="17" step="0.1" inputmode="decimal"></div></div>
 <p class="hint" id="total" style="margin-top:10px"></p>
 <button type="button" id="reset">Reset everything to original</button>
 </div>
@@ -227,7 +283,7 @@ footer{border-top:1px solid var(--line);padding:18px 16px;text-align:center;font
 {
 const DEF={size:'6x9.5',coverPages:1,step:1,fill:'lined',per:3,pages:122,opsPages:1,notes:3,sig:'Signature:',
 lines:[['Purpose:','',''],['Date:','','Time:'],['HWH:','@','OAT:'],['Glycol:','@',''],['CHW:','@',''],['System Pressure:','','']],
-ops:'Title:\nName:\nABSA Number:',c1:'YOUR',c2:'COMPANY',c3:'Operator\nLog Book',c4:'Building:\nStart Date:\nEnd Date:',cv:null};
+layout:'entries',cols:'Time\nHWH °C\nGlycol °C\nCHW °C\nPressure kPa\nOAT °C\nInitials',trows:24,review:0,oos:0,cw:6,ch:9,ops:'Title:\nName:\nABSA Number:',c1:'YOUR',c2:'COMPANY',c3:'Operator\nLog Book',c4:'Building:\nStart Date:\nEnd Date:',cv:null};
 const LOOKS={'Black':{bg:'#000000',ink:'#ffffff',align:'left',tpos:'middle',k1:1,k2:1,kt:1,bw:2.25,italic:true,bar:true,box:true,lw:.5,boxc:'#ffffff'},'White':{bg:'#ffffff',ink:'#111111',align:'left',tpos:'middle',k1:1,k2:1,kt:1,bw:2.25,italic:true,bar:true,box:true,lw:.5,boxc:'#ffffff'},'Navy':{bg:'#13294b',ink:'#ffffff',align:'center',tpos:'under',k1:.9,k2:.9,kt:1,bw:1.5,italic:false,bar:true,box:true,lw:.5,boxc:'#ffffff'},'Plain':{bg:'#ffffff',ink:'#111111',align:'center',tpos:'under',k1:.8,k2:.8,kt:1.2,bw:0,italic:false,bar:false,box:true,lw:.5,boxc:'#ffffff'}};
 const L=(lines,notes=3)=>({lines,notes});
 const PRESETS={
@@ -247,17 +303,19 @@ let USER=null,DB=null,SYNC={},syncT=null;
 const localSave=()=>{try{localStorage.setItem(BKEY,JSON.stringify(LIB));return true}catch(e){const st=$('status');if(st)st.textContent='Could not save: this device is out of space. Try a smaller logo or delete an old book.';return false}};
 const cref=id=>DB.collection('users').doc(USER.uid).collection('books').doc(id);
 async function cloudSync(){if(!USER||!DB)return;const ids=new Set(LIB.books.map(b=>b.id));
-for(const b of LIB.books)if(SYNC[b.id]!==b.updated){const u=b.updated;try{await cref(b.id).set({name:b.name,updated:u,data:JSON.stringify({S:b.S,logo:b.logo||null})});SYNC[b.id]=u}catch(e){flashErr('Could not save to your account. Check your connection.')}}
-for(const id of Object.keys(SYNC))if(!ids.has(id)){try{await cref(id).delete();delete SYNC[id]}catch(e){}}}
+for(const b of LIB.books)if(SYNC[b.id]!==b.updated){const u=b.updated,data=JSON.stringify({S:b.S,logo:b.logo||null,team:b.team||[]});try{await cref(b.id).set({name:b.name,updated:u,data});SYNC[b.id]=u;
+if(b.team&&b.team.length){await DB.collection('teamBooks').doc(b.id).set({owner:USER.uid,ownerEmail:USER.email||'',members:b.team,name:b.name,updated:u,data});b.teamOn=true}
+else if(b.teamOn){await DB.collection('teamBooks').doc(b.id).delete();b.teamOn=false}}catch(e){flashErr('Could not save to your account. Check your connection.')}}
+for(const id of Object.keys(SYNC))if(!ids.has(id)){try{await cref(id).delete();delete SYNC[id];DB.collection('teamBooks').doc(id).delete().catch(()=>{})}catch(e){}}}
 const persist=()=>{if(USER){clearTimeout(syncT);syncT=setTimeout(cloudSync,800);return true}return localSave()};
 const flashErr=t=>{const st=$('status');if(st)st.textContent=t};
-const save=()=>{if(!CUR)return;CUR.S=S;CUR.logo=LOGO;CUR.updated=Date.now();persist()};
+const save=()=>{if(!CUR||CUR.ro)return;CUR.S=S;CUR.logo=LOGO;CUR.updated=Date.now();persist()};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const BLUE='#9fb9e3',RED='#e9a3ad';
 
-const dims=()=>S.size==='8.5x11'?[612,792]:[432,684];
-const entryRows=()=>[...S.lines.map(l=>({l:l[0],m:l[1],r:l[2]})),...Array.from({length:Math.max(0,+S.notes||0)},()=>({})),{r:S.sig,sig:true}];
+const dims=()=>{const z={'8.5x11':[612,792],'5.5x8.5':[396,612],'a4':[595.3,841.9],'6x9.5':[432,684]}[S.size];if(z)return z;const w=Math.min(17,Math.max(3,+S.cw||6)),h=Math.min(17,Math.max(3,+S.ch||9));return[w*72,h*72]};
+const entryRows=()=>[...S.lines.map(l=>({l:l[0],m:l[1],r:l[2],u:[l[3]||'',l[4]||'',l[5]||'']})),...Array.from({length:Math.max(0,+S.notes||0)},()=>({})),{r:S.sig,sig:true}];
 
 function geo(W,H,rows){const top=H*.0702,bot=H*.947;const rh=(bot-top)/rows;
 return{W,H,top,rh,side:W*.0625,tl:W*.132,red:W*.111,lw:W*.174,rw:W*.243,fs:Math.min(rh*.5,10.5*W/432)}}
@@ -267,9 +325,22 @@ p.line(g.red,g.H*.026,g.red,g.H*.974,RED,1.5)}
 function rowText(p,g,i,r){const y=g.top+(i+1)*g.rh-g.rh*.22;
 if(r.l)p.text(r.l,g.tl,y,g.fs,{b:1});
 if(r.m)p.text(r.m,g.tl+g.lw,y,g.fs,{b:1});
-if(r.r)p.text(r.r,g.W-g.side-g.rw,y,g.fs,{b:1})}
+if(r.r)p.text(r.r,g.W-g.side-g.rw,y,g.fs,{b:1});
+if(r.u){const us=g.fs*.82,o={color:'#333333',align:'right'},end=g.W-g.side-4,rx=g.W-g.side-g.rw-6;
+if(r.u[0])p.text(r.u[0],r.m?g.tl+g.lw-4:r.r?rx:end,y,us,o);
+if(r.u[1])p.text(r.u[1],r.r?rx:end,y,us,o);
+if(r.u[2])p.text(r.u[2],end,y,us,o)}}
+function tablePage(p,title,cols,rows,foot){const[W,H]=dims();const s=W/432,side=W*.0625,top=H*.115,bot=H*(foot?.9:.947),rh=(bot-top)/(rows+1),fs=Math.min(rh*.42,9*s);
+p.text(title,side+2,H*.07,13*s,{b:1});
+const wts=cols.map(c=>Math.max(4,String(c).length+2)),sum=wts.reduce((a,b)=>a+b,0),tw=W-2*side;let x=side;const xs=[x];wts.forEach(w=>{x+=tw*w/sum;xs.push(x)});
+p.rect(side,top,tw,rh,'#eef3fb');
+for(let i=0;i<=rows+1;i++){const y=top+i*rh;p.line(side,y,W-side,y,i<=1||i===rows+1?'#5b7fb8':BLUE,i<=1?1:.75)}
+xs.forEach((xx,i)=>p.line(xx,top,xx,top+(rows+1)*rh,i===0||i===xs.length-1?'#5b7fb8':BLUE,.75));
+cols.forEach((c,i)=>{const cw=xs[i+1]-xs[i];const f=Math.min(fs,cw/Math.max(1,String(c).length*.56));p.text(c,xs[i]+3*s,top+rh*.68,f,{b:1})});
+if(foot)p.text(foot,side+2,H*.945,10*s,{b:1})}
+const colList=()=>String(S.cols||'').split('\n').map(t=>t.trim()).filter(Boolean).slice(0,14);
 
-function logPage(p,n){const[W,H]=dims();const E=entryRows(),per=+S.per;const rows=per*E.length+(per-1);const g=geo(W,H,rows);
+function logPage(p,n){if(S.layout==='table'){const[W,H]=dims();const s=W/432;tablePage(p,'Date:',colList(),Math.max(4,Math.min(40,+S.trows||24)),'Reviewed by:');p.text('Page '+n,W-W*.0625-4,H*.07,7.5*s,{align:'right',color:'#555555'});return}const[W,H]=dims();const E=entryRows(),per=+S.per;const rows=per*E.length+(per-1);const g=geo(W,H,rows);
 ruled(p,g,rows);p.text('Page '+n,g.W-g.side-4,H*.045,7.5*W/432,{align:'right',color:'#555555'});
 let i=0;for(let d=0;d<per;d++){for(const r of E)rowText(p,g,i++,r);i++}}
 
@@ -281,6 +352,15 @@ const k=f.length+1;for(let i=0;i+f.length<=rows;i+=k)f.forEach((t,j)=>rowText(p,
 function fillPage(p){if(S.fill==='blank')return;const[W,H]=dims();const E=entryRows(),per=+S.per;const rows=per*E.length+(per-1);const g=geo(W,H,rows);
 ruled(p,g,rows);p.text('Notes',g.tl,H*.052,15*W/432,{b:1})}
 const logs=()=>Math.ceil(+S.pages/(+S.step||1));
+const reviewPage=p=>tablePage(p,'Supervisor review',['Date','Pages reviewed','Reviewed by','Signature'],22);
+const oosPage=p=>tablePage(p,'Out-of-service equipment and tags',['Date','Equipment','Reason','Tag #','Returned','Initials'],22);
+function pageList(){const L=[];for(let i=0;i<+S.coverPages;i++)L.push({f:cover,cap:'Cover'});
+for(let i=0;i<+S.opsPages;i++)L.push({f:opsPage,cap:'Operators'});
+for(let i=0,k=0;i<+S.pages;i++){if(i%(+S.step||1)===0){const n=++k;L.push({f:p=>logPage(p,n),cap:'Log page '+n})}else L.push({f:fillPage,cap:S.fill==='blank'?'Blank page':'Notes'})}
+for(let i=0;i<+S.review;i++)L.push({f:reviewPage,cap:'Supervisor review'});
+for(let i=0;i<+S.oos;i++)L.push({f:oosPage,cap:'Out-of-service and tags'});return L}
+function pageSvg(fn){const[W,H]=dims();const p=svgP();p.rect(0,0,W,H,'#ffffff');fn(p);return`<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${p.o.join('')}</svg>`}
+function buildDoc(){const[W,H]=dims();const doc=new jspdf.jsPDF({unit:'pt',format:[W,H]});const p=pdfP(doc);pageList().forEach((pg,i)=>{if(i)doc.addPage([W,H]);pg.f(p)});return doc}
 function cover(p){const[W,H]=dims();const s=W/432,C=S.cv,ink=C.ink,cen=C.align==='center';
 p.rect(0,0,W,H,C.bg);if(+C.bw>0)p.rect(18*s,18*s,W-36*s,H-36*s,null,ink,C.bw*s);
 const x=43.5*s,tx=cen?W/2:x,al=cen?'center':undefined;let y=58*s;
@@ -317,17 +397,20 @@ width:(t,fs)=>{doc.setFont('helvetica','bold');doc.setFontSize(fs);return doc.ge
 img:(d,x,y,w,h)=>doc.addImage(d,'PNG',x,y,w,h)}}
 
 const rng=(a,b)=>a===b?`page ${a}`:`pages ${a} to ${b}`;
-function R(){const c=+S.coverPages,o=+S.opsPages,n=+S.pages;return{c:[1,c],o:[c+1,c+o],l:[c+o+1,c+o+n],o0:o,n,c0:c}}
-function render(){const r=R(),per=+S.per,st=+S.step||1,L=logs(),days=L*per,total=r.l[1];
+function R(){const c=+S.coverPages,o=+S.opsPages,n=+S.pages,v=+S.review||0,x=+S.oos||0,e=c+o+n;return{c:[1,c],o:[c+1,c+o],l:[c+o+1,e],v:[e+1,e+v],x:[e+v+1,e+v+x],o0:o,n,c0:c,v0:v,x0:x,end:e+v+x}}
+function render(){const r=R(),tbl=S.layout==='table',per=tbl?1:+S.per,st=+S.step||1,L=logs(),days=L*per,total=r.end;
 $('prev').innerHTML=svg(cover,'Cover',(r.c0>1?`Repeats ${r.c0}× · `:'')+rng(...r.c),'cover')+
 (r.o0>0?svg(opsPage,'Operators page',`Repeats ${r.o0}× · ${rng(...r.o)}`,'ops'):'')+
 svg(p=>logPage(p,1),'Log page',st>1?`${L} log pages · ${['','','every other page','every 3rd page','every 4th page'][st]} · ${rng(...r.l)}`:`Repeats ${r.n}× · ${rng(...r.l)}`,'log')+(st>1?svg(fillPage,S.fill==='blank'?'Blank page':'Notes page',`${r.n-L} pages · between log pages`,'log'):'');
+$('prev').innerHTML+=(r.v0?svg(reviewPage,'Supervisor review',`Repeats ${r.v0}× · ${rng(...r.v)}`,'back'):'')+(r.x0?svg(oosPage,'Out-of-service and tags',`Repeats ${r.x0}× · ${rng(...r.x)}`,'back'):'');
+$('iBack').innerHTML=(r.v0||r.x0)?[r.v0?`Supervisor review on <b>${rng(...r.v)}</b>`:'',r.x0?`Out-of-service and tags on <b>${rng(...r.x)}</b>`:''].filter(Boolean).join('.<br>')+'.':'No back pages right now. Add some below.';
+$('tableBox').hidden=!tbl;$('entryBox').hidden=tbl;$('perBox').hidden=tbl;$('customBox').hidden=S.size!=='custom';
 $('iCover').innerHTML=`On <b>${rng(...r.c)}</b>.`;
 $('iOps').innerHTML=r.o0>0?`Repeats <b>${r.o0}×</b>, on <b>${rng(...r.o)}</b>.`:'No Operators page right now. Set To page to add one.';
-$('iLog').innerHTML=(st>1?`<b>${L} log pages</b> on ${['','','every other page','every 3rd page','every 4th page'][st]} of <b>${rng(...r.l)}</b>, with ${r.n-L} ${S.fill==='blank'?'blank':'notes'} pages between.<br>`:`Repeats <b>${r.n}×</b>, on <b>${rng(...r.l)}</b>.<br>`)+`${days} days of entries, about ${(days/365).toFixed(1)} years.`;
+$('iLog').innerHTML=(st>1?`<b>${L} log pages</b> on ${['','','every other page','every 3rd page','every 4th page'][st]} of <b>${rng(...r.l)}</b>, with ${r.n-L} ${S.fill==='blank'?'blank':'notes'} pages between.<br>`:`Repeats <b>${r.n}×</b>, on <b>${rng(...r.l)}</b>.<br>`)+(tbl?`One day per page: ${days} days, about ${(days/365).toFixed(1)} years.`:`${days} days of entries, about ${(days/365).toFixed(1)} years.`);
 const put=(id,v)=>{if(document.activeElement!==$(id))$(id).value=v};
 put('cf',1);put('ct',r.c[1]);put('of',r.o[0]);put('ot',r.o0>0?r.o[1]:r.o[0]-1);put('lf',r.l[0]);put('lt',r.l[1]);
-$('total').textContent=`${total} pages in the whole book.`;save()}
+$('total').textContent=`${total} pages in the whole book.`;track();save()}
 const num=id=>parseInt($(id).value)||0;
 const onR={ct:()=>{S.coverPages=Math.max(1,num('ct'))},
 of:()=>{S.coverPages=Math.max(1,num('of')-1)},
@@ -336,14 +419,14 @@ lf:()=>{const r=R();const want=num('lf');if(r.o0>0||want-1<r.c[1])S.opsPages=Mat
 lt:()=>{const r=R();S.pages=Math.max(1,Math.min(600,num('lt')-r.l[0]+1))}};
 Object.keys(onR).forEach(id=>$(id).addEventListener('change',()=>{onR[id]();$(id).blur();render()}));
 
-function drawLines(){$('lines').innerHTML=S.lines.map((l,i)=>`<div class="row3" data-r="${i}"><button type="button" class="h" data-h="${i}" aria-label="Move line ${i+1}. Drag, or use arrow keys">⠿</button>${[0,1,2].map(k=>`<input aria-label="Line ${i+1} ${['left','middle','right'][k]}" data-i="${i}" data-k="${k}" value="${esc(l[k])}">`).join('')}<button type="button" data-del="${i}" aria-label="Remove line ${i+1}">×</button></div>`).join('')}
+function drawLines(){$('lines').innerHTML=S.lines.map((l,i)=>`<div class="row3" data-r="${i}"><button type="button" class="h" data-h="${i}" aria-label="Move line ${i+1}. Drag, or use arrow keys">⠿</button>${[0,1,2].map(k=>`<input aria-label="Line ${i+1} ${['left','middle','right'][k]}" data-i="${i}" data-k="${k}" value="${esc(l[k])}">`).join('')}<button type="button" data-del="${i}" aria-label="Remove line ${i+1}">×</button><span></span>${[3,4,5].map(k=>`<input class="u" list="units" placeholder="unit" aria-label="Line ${i+1} ${['left','middle','right'][k-3]} unit" data-i="${i}" data-k="${k}" value="${esc(l[k]||'')}">`).join('')}<span></span></div>`).join('')}
 
 $('lines').addEventListener('input',e=>{const t=e.target;if(t.dataset.i==null)return;S.lines[+t.dataset.i][+t.dataset.k]=t.value;render()});
 $('lines').addEventListener('click',e=>{const d=e.target.dataset.del;if(d==null)return;S.lines.splice(+d,1);drawLines();render()});
 $('addLine').addEventListener('click',()=>{S.lines.push(['New line:','','']);drawLines();render()});
-const fields=['notes','sig','size','per','step','fill','ops','c1','c2','c3','c4'];
+const fields=['notes','sig','size','per','step','fill','ops','c1','c2','c3','c4','layout','cols','trows','cw','ch','review','oos'];
 function fill(){fields.forEach(f=>$(f).value=S[f]);drawLines()}
-fields.forEach(f=>$(f).addEventListener('input',()=>{let v=$(f).value;if(['notes','per','step'].includes(f))v=Math.max(1,parseInt(v)||0);S[f]=v;render()}));
+fields.forEach(f=>$(f).addEventListener('input',()=>{let v=$(f).value;if(['per','step'].includes(f))v=Math.max(1,parseInt(v)||0);if(['notes','trows','review','oos'].includes(f))v=Math.max(0,parseInt(v)||0);if(['cw','ch'].includes(f))v=parseFloat(v)||0;S[f]=v;render()}));
 $('reset').addEventListener('click',()=>{const keep=S.cv;S=structuredClone(DEF);S.cv=keep;fixCv();fillCv();fill();render()});
 
 let dl=null;
@@ -351,14 +434,12 @@ $('dl').addEventListener('click',async()=>{const st=$('status');
 if(!window.jspdf){st.textContent='The PDF maker did not load. Reload the page and try again.';return}
 
 st.textContent='Making the PDF…';
-const[W,H]=dims();const doc=new jspdf.jsPDF({unit:'pt',format:[W,H]});const p=pdfP(doc);
-cover(p);for(let i=1;i<+S.coverPages;i++){doc.addPage([W,H]);cover(p)}for(let i=0;i<+S.opsPages;i++){doc.addPage([W,H]);opsPage(p)}
-for(let i=0,k=0;i<+S.pages;i++){doc.addPage([W,H]);if(i%(+S.step||1)===0)logPage(p,++k);else fillPage(p)}
+const doc=buildDoc();
 if(!dl){const u=URL.createObjectURL(doc.output('blob'));const a=document.createElement('a');a.href=u;a.download=((CUR&&CUR.name)||'Operator Log Book').replace(/[^\w .-]/g,'')+'.pdf';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);st.textContent='Downloaded.';return}
 try{await dl.save({filename:((CUR&&CUR.name)||'Operator Log Book').replace(/[^\w .-]/g,'')+'.pdf',data:doc.output('arraybuffer')});st.textContent='Saved.'}
 catch(e){st.textContent=e&&e.code==='declined'?'Download cancelled.':'Could not save the file here. Try opening the page in a browser.'}});
 
-function openP(t){$('panel').hidden=false;$('edit').setAttribute('aria-expanded','true');
+function openP(t){if(CUR&&CUR.ro)return;$('panel').hidden=false;$('edit').setAttribute('aria-expanded','true');
 document.querySelectorAll('.sec').forEach(x=>x.hidden=x.dataset.s!==t);
 document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t))}
 $('edit').addEventListener('click',()=>{if($('panel').hidden)openP('log');else $('done').click()});
@@ -389,16 +470,17 @@ const when=t=>{const d=new Date(t);return d.toLocaleDateString(undefined,{month:
 function thumb(b){const sS=S,sL=LOGO;S=Object.assign(structuredClone(DEF),b.S);fixCv();LOGO=b.logo||null;const[W,H]=dims();const p=svgP();p.rect(0,0,W,H,'#ffffff');cover(p);S=sS;LOGO=sL;
 return`<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${p.o.join('')}</svg>`}
 function showLib(){CUR=null;$('panel').hidden=true;$('ed').hidden=true;$('lib').hidden=false;
-['back','bname','edit'].forEach(i=>$(i).hidden=true);$('brand').hidden=false;$('acct').hidden=false;
+['back','bname','edit'].forEach(i=>$(i).hidden=true);$('brand').hidden=false;$('acct').hidden=false;$('theme').hidden=false;loadTeam();
 $('presetBooks').innerHTML=Object.entries(PRESETS).map(([k,v])=>`<button type="button" data-new="${k}">+ ${esc(v.name)}<small>${esc(v.desc)}</small></button>`).join('');
 const bs=[...LIB.books].sort((a,b)=>b.updated-a.updated);
-$('books').innerHTML=bs.length?bs.map(b=>{const r=Object.assign({},DEF,b.S);const n=1+ +r.coverPages-1+ +r.opsPages+ +r.pages;
+$('books').innerHTML=bs.length?bs.map(b=>{const r=Object.assign({},DEF,b.S);const n=+r.coverPages+ +r.opsPages+ +r.pages+(+r.review||0)+(+r.oos||0);
 return`<div class="bk"><button type="button" class="open" data-open-book="${b.id}" aria-label="Open ${esc(b.name)}">${thumb(b)}<b>${esc(b.name)}</b><small>${n} pages · edited ${when(b.updated)}</small></button>
 <div class="acts"><button type="button" data-ren="${b.id}">Rename</button><button type="button" data-dup="${b.id}">Copy</button><button type="button" data-share="${b.id}">Share</button><button type="button" class="del" data-del-book="${b.id}">Delete</button></div></div>`}).join(''):'<p class="note" style="margin:0">No books yet. Pick a starting point above.</p>';
 window.scrollTo(0,0)}
-function openBook(id){const b=LIB.books.find(x=>x.id===id);if(!b)return;CUR=b;S=Object.assign(structuredClone(DEF),structuredClone(b.S));fixCv();LOGO=b.logo||null;
-$('lib').hidden=true;$('ed').hidden=false;['back','bname','edit'].forEach(i=>$(i).hidden=false);$('brand').hidden=true;$('acct').hidden=true;$('bname').value=b.name;$('status').textContent='';
-fillCv();fill();render();window.scrollTo(0,0)}
+function openBook(id,view){const b=view||LIB.books.find(x=>x.id===id);if(!b)return;CUR=b;S=Object.assign(structuredClone(DEF),structuredClone(b.S));fixCv();LOGO=b.logo||null;
+$('lib').hidden=true;$('ed').hidden=false;['back','bname','edit'].forEach(i=>$(i).hidden=false);$('brand').hidden=true;$('acct').hidden=true;$('theme').hidden=true;$('bname').value=b.name;$('status').textContent='';
+const ro=!!b.ro;$('edit').hidden=ro;$('bname').disabled=ro;$('roNote').hidden=!ro;if(ro)$('roNote').textContent=`Shared with you by ${b.ownerEmail||'a team member'}. You can view, preview and print it. To change it, go back and tap "Make my own copy".`;
+fillCv();fill();resetUndo();render();window.scrollTo(0,0)}
 function newBook(k){const pr=PRESETS[k];const st=structuredClone(DEF);st.lines=structuredClone(pr.lines);st.notes=pr.notes;st.cv=structuredClone(LOOKS['Black']);
 let name=pr.name,i=2;while(LIB.books.some(b=>b.name===name))name=pr.name+' '+i++;
 const b={id:uid(),name,updated:Date.now(),S:st,logo:null};LIB.books.push(b);persist();openBook(b.id)}
@@ -421,11 +503,11 @@ async function pack(o){const st=new Blob([JSON.stringify(o)]).stream().pipeThrou
 async function unpack(t){const st=new Blob([unb64(t)]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return JSON.parse(await new Response(st).text())}
 function addShared(o){if(!o||typeof o!=='object'||!o.S||typeof o.S!=='object')throw 0;
 const name=String(o.name||'Shared book').slice(0,80);const st=Object.assign(structuredClone(DEF),o.S);
-if(!Array.isArray(st.lines))st.lines=structuredClone(DEF.lines);st.lines=st.lines.filter(Array.isArray).map(l=>[0,1,2].map(i=>String(l[i]??'').slice(0,60)));
+if(!Array.isArray(st.lines))st.lines=structuredClone(DEF.lines);st.lines=st.lines.filter(Array.isArray).map(l=>[0,1,2,3,4,5].map(i=>String(l[i]??'').slice(0,60)));
 const lg=o.logo&&typeof o.logo.d==='string'&&o.logo.d.startsWith('data:image/png')?{d:o.logo.d,ar:+o.logo.ar||1}:null;
 const b={id:uid(),name,updated:Date.now(),S:st,logo:lg};LIB.books.push(b);persist();return b}
 let SH=null;
-function openShare(id){SH=LIB.books.find(x=>x.id===id);if(!SH)return;$('shTitle').textContent='Share “'+SH.name+'”';$('shMsg').textContent='';$('share').hidden=false;$('shLink').focus()}
+function openShare(id){SH=LIB.books.find(x=>x.id===id);if(!SH)return;teamUI();$('shTitle').textContent='Share “'+SH.name+'”';$('shMsg').textContent='';$('share').hidden=false;$('shLink').focus()}
 $('shClose').addEventListener('click',()=>{$('share').hidden=true});
 $('share').addEventListener('click',e=>{if(e.target===$('share'))$('share').hidden=true});
 $('shLink').addEventListener('click',async()=>{let url;
@@ -449,16 +531,16 @@ add.addEventListener('click',()=>{try{const b=addShared(o);clear();openBook(b.id
 window.addEventListener('hashchange',checkHash);
 let FBREADY_res;const FBREADY=new Promise(r=>FBREADY_res=r);
 function acctUI(){$('acct').textContent=USER?'Sign out':'Sign in';$('acct').setAttribute('aria-label',USER?'Sign out of '+(USER.email||'your account'):'Sign in with Google');
-$('libNote').textContent=USER?`Signed in as ${USER.email||'you'}. Your books are saved to your account, on any device. Only you can see or change them.`:'Your books are saved in this browser on this device. Nobody else can see or change them. Sign in to keep them on any device.'}
+$('libNote').textContent=USER?`Signed in as ${USER.email||'you'}. Your books are saved to your account, on any device. Only you can see or change them.`+(USER.emailVerified?'':' Verify your email (check your inbox) to see books your team shares with you.'):'Your books are saved in this browser on this device. Nobody else can see or change them. Sign in to keep them on any device.'}
 try{if(window.firebase){firebase.initializeApp({apiKey:"AIzaSyDkk0fqV1LwmQ8GdJNJi6gkqDlt19OPFuQ",authDomain:"oplog-1ed6b.firebaseapp.com",projectId:"oplog-1ed6b",storageBucket:"oplog-1ed6b.firebasestorage.app",messagingSenderId:"257666300874",appId:"1:257666300874:web:051df996d5a39878a8ed33"});DB=firebase.firestore();
 firebase.auth().onAuthStateChanged(async u=>{if(u){USER=u;let cloud=[];try{const q=await DB.collection('users').doc(u.uid).collection('books').get();
-cloud=q.docs.map(d=>{const x=d.data();let p={};try{p=JSON.parse(x.data)}catch(e){}return{id:d.id,name:x.name||'Untitled book',updated:x.updated||0,S:Object.assign(structuredClone(DEF),p.S||{}),logo:p.logo||null}})}catch(e){flashErr('Could not load your books from your account.')}
+cloud=q.docs.map(d=>{const x=d.data();let p={};try{p=JSON.parse(x.data)}catch(e){}const tm=Array.isArray(p.team)?p.team:[];return{id:d.id,name:x.name||'Untitled book',updated:x.updated||0,S:Object.assign(structuredClone(DEF),p.S||{}),logo:p.logo||null,team:tm,teamOn:tm.length>0}})}catch(e){flashErr('Could not load your books from your account.')}
 SYNC={};cloud.forEach(b=>SYNC[b.id]=b.updated);
 let local={books:[]};try{local=JSON.parse(localStorage.getItem(BKEY)||'null')||{books:[]}}catch(e){}
 const mk='oplog-merged-'+u.uid;let merged=false;try{merged=!!localStorage.getItem(mk)}catch(e){}
 if(!merged){const have=new Set(cloud.map(b=>b.id));local.books.forEach(b=>{if(!have.has(b.id))cloud.push(b)});try{localStorage.setItem(mk,'1')}catch(e){}}
-const curId=CUR&&CUR.id;LIB={books:cloud};cloudSync();acctUI();if(curId&&LIB.books.some(b=>b.id===curId))CUR=LIB.books.find(b=>b.id===curId);else showLib()}
-else{USER=null;SYNC={};try{LIB=JSON.parse(localStorage.getItem(BKEY)||'null')||{books:[]}}catch(e){LIB={books:[]}}acctUI();showLib()}
+const curId=CUR&&CUR.id;LIB={books:cloud};cloudSync();acctUI();teamAt=0;loadTeam(true);if(curId&&LIB.books.some(b=>b.id===curId))CUR=LIB.books.find(b=>b.id===curId);else showLib()}
+else{USER=null;SYNC={};TEAM=[];drawTeam();try{LIB=JSON.parse(localStorage.getItem(BKEY)||'null')||{books:[]}}catch(e){LIB={books:[]}}acctUI();showLib()}
 FBREADY_res()})}else FBREADY_res()}catch(e){FBREADY_res()}
 const AE={'auth/invalid-email':'That email address doesn\'t look right.','auth/missing-password':'Enter your password.','auth/weak-password':'Use a password with at least 6 characters.','auth/email-already-in-use':'That email already has an account. Tap Sign in instead.','auth/invalid-credential':'Wrong email or password.','auth/wrong-password':'Wrong email or password.','auth/user-not-found':'No account with that email. Tap Create account.','auth/too-many-requests':'Too many tries. Wait a few minutes and try again.','auth/popup-blocked':'Your browser blocked the Google window. Allow pop-ups, or use your email below.','auth/network-request-failed':'No connection. Check your internet and try again.'};
 const siMsg=t=>{$('siMsg').textContent=t};const aerr=e=>siMsg(AE[e&&e.code]||'That didn\'t work. Please try again.');
@@ -469,8 +551,47 @@ $('siClose').addEventListener('click',closeSI);$('signin').addEventListener('cli
 $('siGoogle').addEventListener('click',async()=>{siMsg('');try{await firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider());closeSI()}catch(e){if(e&&(e.code==='auth/popup-closed-by-user'||e.code==='auth/cancelled-popup-request'))return;aerr(e)}});
 const creds=()=>[$('siEmail').value.trim(),$('siPass').value];
 $('siForm').addEventListener('submit',async e=>{e.preventDefault();const[em,pw]=creds();siMsg('Signing in…');try{await firebase.auth().signInWithEmailAndPassword(em,pw);closeSI()}catch(x){aerr(x)}});
-$('siNew').addEventListener('click',async()=>{const[em,pw]=creds();siMsg('Creating your account…');try{await firebase.auth().createUserWithEmailAndPassword(em,pw);closeSI()}catch(x){aerr(x)}});
+$('siNew').addEventListener('click',async()=>{const[em,pw]=creds();siMsg('Creating your account…');try{const c=await firebase.auth().createUserWithEmailAndPassword(em,pw);try{await c.user.sendEmailVerification()}catch(e){}closeSI();flash('Account made. We sent you an email: tap the link in it to verify your address.')}catch(x){aerr(x)}});
 $('siForgot').addEventListener('click',async()=>{const em=$('siEmail').value.trim();if(!em)return siMsg('Type your email above first.');try{await firebase.auth().sendPasswordResetEmail(em);siMsg('Check your email for a link to reset your password.')}catch(x){aerr(x)}});
+/* team */
+let TEAM=[],teamAt=0;
+async function loadTeam(force){if(!USER||!DB||!USER.emailVerified||!USER.email){TEAM=[];drawTeam();return}if(!force&&Date.now()-teamAt<30000){drawTeam();return}teamAt=Date.now();
+try{const q=await DB.collection('teamBooks').where('members','array-contains',USER.email.toLowerCase()).get();
+TEAM=q.docs.map(d=>{const x=d.data();let p={};try{p=JSON.parse(x.data)}catch(e){}return{id:d.id,name:x.name||'Team book',ownerEmail:x.ownerEmail||'',updated:x.updated||0,S:Object.assign(structuredClone(DEF),p.S||{}),logo:p.logo||null,ro:true}}).filter(t=>t.ownerEmail.toLowerCase()!==USER.email.toLowerCase())}catch(e){TEAM=[]}drawTeam()}
+function drawTeam(){$('teamLib').hidden=!TEAM.length||!$('ed').hidden;$('teamBooks').innerHTML=TEAM.map(t=>`<div class="bk"><button type="button" class="open" data-view="${esc(t.id)}" aria-label="View ${esc(t.name)}">${thumb(t)}<b>${esc(t.name)}</b><small>From ${esc(t.ownerEmail||'your team')} · updated ${when(t.updated)}</small></button>
+<div class="acts"><button type="button" data-view="${esc(t.id)}">View</button><button type="button" data-mine="${esc(t.id)}">Make my own copy</button></div></div>`).join('')}
+$('teamBooks').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const id=t.dataset.view||t.dataset.mine;const b=TEAM.find(x=>x.id===id);if(!b)return;
+if(t.dataset.view)return openBook(null,structuredClone(b));const c=addShared({name:b.name,S:b.S,logo:b.logo});openBook(c.id)});
+function teamUI(){const on=!!USER;$('teamEmails').disabled=!on;$('teamSave').disabled=!on;$('teamMsg').textContent='';
+$('teamEmails').value=on&&SH&&SH.team?SH.team.join('\n'):'';$('teamHint').textContent=on?'Team members see this book under "Shared with me" when they sign in with these emails. They can view and print it, and only you can edit it. Your changes show up for them automatically.':'Sign in to share a book with your team.'}
+$('teamSave').addEventListener('click',()=>{if(!USER||!SH)return;const me=(USER.email||'').toLowerCase();
+const list=[...new Set($('teamEmails').value.split(/[\s,;]+/).map(x=>x.trim().toLowerCase()).filter(x=>/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x)&&x!==me))].slice(0,50);
+SH.team=list;SH.updated=Date.now();persist();$('teamEmails').value=list.join('\n');$('teamMsg').textContent=list.length?`Shared with ${list.length} ${list.length===1?'person':'people'}.`:'Team access removed.'});
+/* undo */
+let UNDO=[],LAST=null,NOUNDO=false;
+function track(){const j=JSON.stringify(S);if(LAST!==null&&j!==LAST&&!NOUNDO){UNDO.push(LAST);if(UNDO.length>60)UNDO.shift()}LAST=j;NOUNDO=false;$('undo').disabled=!UNDO.length}
+function resetUndo(){UNDO=[];LAST=JSON.stringify(S);$('undo').disabled=true}
+$('undo').addEventListener('click',()=>{if(!UNDO.length||(CUR&&CUR.ro))return;S=JSON.parse(UNDO.pop());fixCv();LAST=JSON.stringify(S);NOUNDO=true;fillCv();fill();render();$('undo').disabled=!UNDO.length});
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='z'&&!$('ed').hidden&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();$('undo').click()}});
+/* theme */
+const THEMES=['auto','light','dark'];let TH='auto';try{TH=localStorage.getItem('oplog-theme')||'auto'}catch(e){}
+function applyTheme(){if(TH==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.dataset.theme=TH;$('theme').textContent={auto:'Auto',light:'Light',dark:'Dark'}[TH];$('theme').setAttribute('aria-label','Colour theme: '+({auto:'automatic',light:'light',dark:'dark'}[TH]))}
+$('theme').addEventListener('click',()=>{TH=THEMES[(THEMES.indexOf(TH)+1)%3];try{localStorage.setItem('oplog-theme',TH)}catch(e){}applyTheme()});applyTheme();
+/* whole-book preview */
+let PL=[],PI=0;
+function showPg(){PI=Math.max(0,Math.min(PL.length-1,PI));$('bkPage').innerHTML=pageSvg(PL[PI].f);$('bkPos').textContent=`Page ${PI+1} of ${PL.length} · ${PL[PI].cap}`;$('bkRange').value=PI+1}
+$('pv').addEventListener('click',()=>{PL=pageList();PI=0;$('bkRange').max=PL.length;$('book').hidden=false;showPg();$('bkNext').focus()});
+$('bkPrev').addEventListener('click',()=>{PI--;showPg()});$('bkNext').addEventListener('click',()=>{PI++;showPg()});
+$('bkRange').addEventListener('input',()=>{PI=+$('bkRange').value-1;showPg()});
+$('bkClose').addEventListener('click',()=>{$('book').hidden=true;$('pv').focus()});
+$('book').addEventListener('keydown',e=>{if(e.key==='ArrowRight'){PI++;showPg()}if(e.key==='ArrowLeft'){PI--;showPg()}if(e.key==='Escape')$('bkClose').click()});
+let tx0=null;$('bkPage').addEventListener('touchstart',e=>{tx0=e.touches[0].clientX},{passive:true});
+$('bkPage').addEventListener('touchend',e=>{if(tx0===null)return;const dx=e.changedTouches[0].clientX-tx0;if(Math.abs(dx)>40){PI+=dx<0?1:-1;showPg()}tx0=null});
+/* how it works + example */
+function withDefault(fn){const sS=S,sL=LOGO;S=structuredClone(DEF);fixCv();LOGO=null;try{return fn()}finally{S=sS;LOGO=sL}}
+$('how').innerHTML=withDefault(()=>[[cover,'1. Start a book and make the cover yours.'],[p=>logPage(p,1),'2. Set the lines you check on each round.'],[reviewPage,'3. Download the PDF and get it printed with a coil.']].map(([f,c])=>`<figure>${pageSvg(f)}<figcaption>${c}</figcaption></figure>`).join(''));
+$('example').addEventListener('click',()=>{if(!window.jspdf)return;const doc=withDefault(()=>{const sv=S.review;S.review=1;S.oos=1;S.pages=6;return buildDoc()});
+const u=URL.createObjectURL(doc.output('blob')),a=document.createElement('a');a.href=u;a.download='OpLog example log book.pdf';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)});
 acctUI();showLib();checkHash();
 (async()=>{for(let t=0;t<6&&!window.claude;t++)await new Promise(r=>setTimeout(r,500));
 try{dl=window.claude?await window.claude.use('downloads'):null}catch(e){dl=null}})();
