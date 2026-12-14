@@ -80,7 +80,10 @@ input[type=color]{height:44px;padding:4px}input[type=range]{padding:0;border:0;b
 .filebtn{font:600 15px/44px inherit;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);cursor:pointer;margin:0}
 .info .btns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 #share{position:fixed;inset:0;background:#0007;z-index:20;display:flex;align-items:flex-end;justify-content:center}
-#share[hidden]{display:none}
+#share[hidden],#signin[hidden]{display:none}
+#signin{position:fixed;inset:0;background:#0007;z-index:20;display:flex;align-items:flex-end;justify-content:center}
+#signin .box{background:var(--card);color:var(--ink);width:min(520px,100%);border-radius:16px 16px 0 0;padding:18px;display:flex;flex-direction:column;gap:10px;max-height:100%;overflow:auto}
+#signin h2{margin:0}#signin p{margin:0;color:var(--mute);font-size:14px}#signin .box>button{width:100%}
 #share .box{background:var(--card);color:var(--ink);width:min(520px,100%);border-radius:16px 16px 0 0;padding:18px;display:flex;flex-direction:column;gap:10px}
 #share .box h2{margin:0}#share .box p{margin:0;color:var(--mute);font-size:14px}
 #share .box button{width:100%}
@@ -132,6 +135,18 @@ footer{border-top:1px solid var(--line);padding:18px 16px;text-align:center;font
 <p>Take the PDF to any print shop, or upload it to an online printer, and ask for coil binding so the book lies flat while you write. Print the cover on cardstock. Your settings stay on your own device, and nothing is uploaded.</p>
 </section>
 <footer>OpLog · Free boiler log, chiller log and plant rounds log book maker</footer>
+<div id="signin" class="sheet" hidden role="dialog" aria-label="Sign in"><form class="box" id="siForm" novalidate>
+<h2>Sign in to OpLog</h2>
+<p>Keep your books in your account and open them on any device. Only you can see or change them.</p>
+<button type="button" class="go" id="siGoogle" style="max-width:none">Continue with Google</button>
+<p style="text-align:center">or use your email</p>
+<div><label for="siEmail">Email</label><input id="siEmail" type="email" autocomplete="email" required></div>
+<div><label for="siPass">Password (6 or more characters)</label><input id="siPass" type="password" autocomplete="current-password" minlength="6" required></div>
+<div class="grid2" style="margin-top:4px"><button type="submit" id="siIn">Sign in</button><button type="button" id="siNew">Create account</button></div>
+<button type="button" id="siForgot" style="border:0;background:none;color:var(--blue);min-height:36px">Forgot password?</button>
+<p id="siMsg" role="status" style="color:var(--ink)"></p>
+<button type="button" id="siClose">Close</button>
+</form></div>
 <div id="share" hidden role="dialog" aria-label="Share book"><div class="box">
 <h2 id="shTitle">Share</h2>
 <p>Anyone you send this to can add their own copy to their books. Your book stays yours: they can't change it.</p>
@@ -445,9 +460,17 @@ if(!merged){const have=new Set(cloud.map(b=>b.id));local.books.forEach(b=>{if(!h
 const curId=CUR&&CUR.id;LIB={books:cloud};cloudSync();acctUI();if(curId&&LIB.books.some(b=>b.id===curId))CUR=LIB.books.find(b=>b.id===curId);else showLib()}
 else{USER=null;SYNC={};try{LIB=JSON.parse(localStorage.getItem(BKEY)||'null')||{books:[]}}catch(e){LIB={books:[]}}acctUI();showLib()}
 FBREADY_res()})}else FBREADY_res()}catch(e){FBREADY_res()}
+const AE={'auth/invalid-email':'That email address doesn\'t look right.','auth/missing-password':'Enter your password.','auth/weak-password':'Use a password with at least 6 characters.','auth/email-already-in-use':'That email already has an account. Tap Sign in instead.','auth/invalid-credential':'Wrong email or password.','auth/wrong-password':'Wrong email or password.','auth/user-not-found':'No account with that email. Tap Create account.','auth/too-many-requests':'Too many tries. Wait a few minutes and try again.','auth/popup-blocked':'Your browser blocked the Google window. Allow pop-ups, or use your email below.','auth/network-request-failed':'No connection. Check your internet and try again.'};
+const siMsg=t=>{$('siMsg').textContent=t};const aerr=e=>siMsg(AE[e&&e.code]||'That didn\'t work. Please try again.');
+const closeSI=()=>{$('signin').hidden=true;$('siPass').value='';siMsg('')};
 $('acct').addEventListener('click',async()=>{if(!window.firebase)return flash('Sign-in could not load. Check your connection and reload.');
-if(USER){await firebase.auth().signOut();return}
-const pv=new firebase.auth.GoogleAuthProvider();try{await firebase.auth().signInWithPopup(pv)}catch(e){if(e&&(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment'))firebase.auth().signInWithRedirect(pv);else if(e&&e.code!=='auth/popup-closed-by-user'&&e.code!=='auth/cancelled-popup-request')flash('Sign-in did not work. Please try again.')}});
+if(USER){await firebase.auth().signOut();return}$('signin').hidden=false;$('siEmail').focus()});
+$('siClose').addEventListener('click',closeSI);$('signin').addEventListener('click',e=>{if(e.target===$('signin'))closeSI()});
+$('siGoogle').addEventListener('click',async()=>{siMsg('');try{await firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider());closeSI()}catch(e){if(e&&(e.code==='auth/popup-closed-by-user'||e.code==='auth/cancelled-popup-request'))return;aerr(e)}});
+const creds=()=>[$('siEmail').value.trim(),$('siPass').value];
+$('siForm').addEventListener('submit',async e=>{e.preventDefault();const[em,pw]=creds();siMsg('Signing in…');try{await firebase.auth().signInWithEmailAndPassword(em,pw);closeSI()}catch(x){aerr(x)}});
+$('siNew').addEventListener('click',async()=>{const[em,pw]=creds();siMsg('Creating your account…');try{await firebase.auth().createUserWithEmailAndPassword(em,pw);closeSI()}catch(x){aerr(x)}});
+$('siForgot').addEventListener('click',async()=>{const em=$('siEmail').value.trim();if(!em)return siMsg('Type your email above first.');try{await firebase.auth().sendPasswordResetEmail(em);siMsg('Check your email for a link to reset your password.')}catch(x){aerr(x)}});
 acctUI();showLib();checkHash();
 (async()=>{for(let t=0;t<6&&!window.claude;t++)await new Promise(r=>setTimeout(r,500));
 try{dl=window.claude?await window.claude.use('downloads'):null}catch(e){dl=null}})();
