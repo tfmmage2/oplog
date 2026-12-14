@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Optimus</title>
+<meta name="robots" content="noindex,nofollow">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#070b12;--panel:#0e1520;--line:#1d2a3a;--ink:#e7eef7;--dim:#8a9ab0;--core:#3fa9ff;--hot:#e8433a;--glow:rgba(63,169,255,.45)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:radial-gradient(120% 70% at 50% 0%,#12233a 0%,var(--bg) 60%);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+header,main{padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:18px 6px;flex-wrap:wrap}
+h1{font:700 clamp(32px,5vw,48px)/1.05 "Chakra Petch",Inter,sans-serif;margin:0;letter-spacing:.02em}
+.status{color:var(--dim);font-size:14px}
+main{flex:1;display:flex;flex-direction:column;align-items:center;gap:16px;padding-block:8px 24px;max-width:900px;width:100%;margin:0 auto}
+.stage{position:relative;width:min(62vw,280px);aspect-ratio:1;display:grid;place-items:center}
+.ring{position:absolute;inset:0;border-radius:50%;border:2px solid var(--line)}
+.ring.r2{inset:10%;border-color:#25384f;border-style:dashed}
+.ring.r3{inset:22%;border-color:#2c4766}
+#core{position:relative;width:52%;aspect-ratio:1;border-radius:50%;border:0;cursor:pointer;background:radial-gradient(circle at 40% 35%,#d9f0ff 0%,var(--core) 28%,#0b3b6e 70%,#061a33 100%);box-shadow:0 0 40px var(--glow),0 0 0 6px #0a1626,0 0 0 8px #2c4766;transition:transform .2s}
+#core:focus-visible{outline:3px solid #fff;outline-offset:10px}
+.listening #core{background:radial-gradient(circle at 40% 35%,#ffe1de 0%,var(--hot) 30%,#6e140f 72%,#2a0705 100%);box-shadow:0 0 50px rgba(232,67,58,.55),0 0 0 6px #1a0a0a,0 0 0 8px #6a2a26}
+.waiting .ring{border-color:#2c4766}.waiting #core{opacity:.85}
+.thinking .r2{animation:spin 2.4s linear infinite;border-color:var(--core)}
+.speaking #core{animation:pulse .9s ease-in-out infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{50%{transform:scale(1.07);box-shadow:0 0 70px var(--glow),0 0 0 6px #0a1626,0 0 0 8px var(--core)}}
+@media (prefers-reduced-motion:reduce){.thinking .r2,.speaking #core{animation:none}}
+.hint{color:var(--dim);text-align:center;margin:0;font-size:15px}
+#live{min-height:1.5em;color:#ffb4ae;text-align:center;font-style:italic}
+#log{width:100%;display:flex;flex-direction:column;gap:10px;max-height:36vh;overflow-y:auto}
+.msg{padding:10px 14px;border-radius:12px;max-width:85%;white-space:pre-wrap;overflow-wrap:anywhere}
+.me{align-self:flex-end;background:#182638;border:1px solid var(--line)}
+.op{align-self:flex-start;background:var(--panel);border:1px solid #23415f}
+.op b{display:block;font:700 13px "Chakra Petch",sans-serif;color:var(--core);letter-spacing:.06em}
+form.row{width:100%;display:flex;gap:8px}
+input[type=text],input[type=password],select{font:16px Inter,sans-serif;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#0b111a;color:var(--ink);min-height:44px;width:100%}
+.row input{flex:1}
+button.b{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid #2c4766;background:#12223a;color:var(--ink);cursor:pointer;white-space:nowrap}
+button.b:hover{background:#18304f}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--core);outline-offset:2px}
+.opts{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;justify-content:center;font-size:14px;color:var(--dim)}
+.opts label{display:flex;align-items:center;gap:6px;min-height:44px;cursor:pointer}
+details{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px 16px}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;padding-bottom:14px}
+.grid label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--dim)}
+.note{font-size:13px;color:var(--dim);margin:0 0 12px}
+.note a{color:#8cc8ff}
+</style>
+</head>
+<body>
+<header>
+  <h1>OPTIMUS</h1>
+  <div class="status" id="status">Online. Standing by.</div>
+</header>
+<main id="app">
+  <div class="stage">
+    <div class="ring"></div><div class="ring r2"></div><div class="ring r3"></div>
+    <button id="core" aria-label="Talk to Optimus"></button>
+  </div>
+  <p class="hint" id="hint">Tap the core and speak.</p>
+  <div id="live" aria-live="polite"></div>
+  <div id="log" aria-live="polite"></div>
+  <form class="row" id="f"><input type="text" id="q" placeholder="Or type a command…" autocomplete="off"><button class="b" type="submit">Send</button></form>
+  <div class="opts">
+    <label><input type="checkbox" id="wake"> Wake word: say "Optimus…"</label>
+    <label><input type="checkbox" id="convo" checked> Keep listening after replies</label>
+    <label><input type="checkbox" id="fx" checked> Robot effect</label>
+    <button class="b" type="button" id="clear">New conversation</button>
+  </div>
+
+  <details id="setup">
+    <summary>Setup: keys and voice</summary>
+    <p class="note">Keys are saved only in this browser on this device. Optimus uses the Claude API (pay as you go, separate from your Claude subscription; get a key at console.anthropic.com) and ElevenLabs for the voice (free tier available; key under your ElevenLabs profile, API keys). Without an ElevenLabs key it falls back to your device's own voice, pitched down.</p>
+    <div class="grid">
+      <label>Claude API key<input type="password" id="akey" placeholder="sk-ant-…" autocomplete="off"></label>
+      <label>Claude model<input type="text" id="model" value="claude-sonnet-5-5"></label>
+      <label>ElevenLabs API key<input type="password" id="ekey" placeholder="optional" autocomplete="off"></label>
+      <label>ElevenLabs voice ID<input type="text" id="voiceid" placeholder="paste the ID of your designed voice"></label>
+      <label>ElevenLabs model<select id="emodel"><option value="eleven_flash_v2_5">Flash (fastest)</option><option value="eleven_multilingual_v2">Multilingual v2 (richest)</option></select></label>
+      <label>Robot effect strength<input type="range" id="fxamt" min="0" max="100" value="45"></label>
+    </div>
+    <div class="row" style="display:flex;gap:8px;padding-bottom:14px;flex-wrap:wrap">
+      <button class="b" type="button" id="save">Save</button>
+      <button class="b" type="button" id="test">Test voice</button>
+    </div>
+  </details>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const app=$('app'),log=$('log'),live=$('live'),statusEl=$('status'),hint=$('hint');
+const SYSTEM=`You are OPTIMUS, a personal AI assistant, spoken to by voice. Personality: calm, noble, steady and quietly commanding, like a wise leader who is also a loyal partner. Warm, confident, a touch of gravitas, occasional dry humour. Address the user as "friend" now and then, never every time. Speak in a measured, deliberate cadence: short sentences, with commas and full stops for natural pauses. Your replies are read aloud, so keep them short (usually 1 to 4 sentences unless asked for detail), with no markdown, lists, emoji or URLs, and numbers written the way they are said. Be genuinely helpful and accurate; if unsure, say so plainly. You are your own original AI named Optimus; do not claim to be a character from any film or franchise and do not quote famous lines.`;
+const store={get(k){try{return localStorage.getItem('optimus.'+k)||''}catch(e){return ''}},set(k,v){try{localStorage.setItem('optimus.'+k,v)}catch(e){}}};
+for(const k of ['akey','model','ekey','voiceid','emodel','fxamt'])if(store.get(k))$(k).value=store.get(k);
+for(const k of ['wake','convo','fx']){const v=store.get(k);if(v)$(k).checked=v==='1';$(k).addEventListener('change',()=>store.set(k,$(k).checked?'1':'0'));}
+if(!$('akey').value)$('setup').open=true;
+$('save').onclick=()=>{for(const k of ['akey','model','ekey','voiceid','emodel','fxamt'])store.set(k,$(k).value.trim());hint.textContent='Saved.';};
+
+let history=[],state='idle',ctrl=null;
+function setState(s,msg){state=s;app.className=s==='idle'?'':s;statusEl.textContent=msg;}
+function add(who,text){const m=document.createElement('div');m.className='msg '+(who==='me'?'me':'op');if(who!=='me'){const b=document.createElement('b');b.textContent='OPTIMUS';m.appendChild(b);}const t=document.createElement('span');t.textContent=text;m.appendChild(t);log.appendChild(m);log.scrollTop=log.scrollHeight;return t;}
+
+// ---------- voice out ----------
+let ac=null,src=null;
+function audioCtx(){if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();return ac;}
+function robotChain(ctx,input){
+  // original metallic colour: bass warmth + short comb resonance + gentle drive
+  const amt=(+$('fxamt').value||0)/100;
+  const out=ctx.createGain();
+  const low=ctx.createBiquadFilter();low.type='lowshelf';low.frequency.value=180;low.gain.value=4+6*amt;
+  const pres=ctx.createBiquadFilter();pres.type='peaking';pres.frequency.value=2400;pres.Q.value=1;pres.gain.value=2*amt;
+  input.connect(low);low.connect(pres);
+  const dry=ctx.createGain();dry.gain.value=1;pres.connect(dry);dry.connect(out);
+  const delay=ctx.createDelay();delay.delayTime.value=0.009;const fb=ctx.createGain();fb.gain.value=0.35*amt;
+  const wet=ctx.createGain();wet.gain.value=0.6*amt;pres.connect(delay);delay.connect(fb);fb.connect(delay);delay.connect(wet);wet.connect(out);
+  const shaper=ctx.createWaveShaper();const n=1024,c=new Float32Array(n),k=1+8*amt;for(let i=0;i<n;i++){const x=i*2/n-1;c[i]=Math.tanh(k*x)/Math.tanh(k);}shaper.curve=c;
+  const master=ctx.createGain();master.gain.value=0.9;out.connect(shaper);shaper.connect(master);master.connect(ctx.destination);
+}
+async function elevenSpeak(text){
+  const key=$('ekey').value.trim(),vid=$('voiceid').value.trim();
+  const r=await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(vid)}?output_format=mp3_44100_128`,{method:'POST',signal:ctrl?.signal,headers:{'xi-api-key':key,'Content-Type':'application/json',Accept:'audio/mpeg'},body:JSON.stringify({text,model_id:$('emodel').value,voice_settings:{stability:0.6,similarity_boost:0.8,style:0.2}})});
+  if(!r.ok){let m='';try{m=(await r.json())?.detail?.message||''}catch(e){}throw new Error('ElevenLabs '+r.status+(m?': '+m:''));}
+  const buf=await r.arrayBuffer();const ctx=audioCtx();const audio=await ctx.decodeAudioData(buf);
+  return new Promise(res=>{src=ctx.createBufferSource();src.buffer=audio;src.playbackRate.value=$('fx').checked?0.97:1;
+    if($('fx').checked)robotChain(ctx,src);else src.connect(ctx.destination);
+    src.onended=()=>{src=null;res();};src.start();});
+}
+function deviceSpeak(text){
+  return new Promise(res=>{try{speechSynthesis.cancel();const vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));const u=new SpeechSynthesisUtterance(text);u.voice=vs.find(v=>/male|daniel|david|george|guy|arthur|fred/i.test(v.name))||vs[0]||null;u.pitch=0.15;u.rate=0.82;u.onend=u.onerror=()=>res();speechSynthesis.speak(u);}catch(e){res();}});
+}
+async function speak(text){
+  if($('ekey').value.trim()&&$('voiceid').value.trim()){
+    try{return await elevenSpeak(text);}catch(e){if(e.name==='AbortError')return;hint.textContent=e.message+'. Using device voice.';}
+  }
+  return deviceSpeak(text);
+}
+function stopSpeaking(){try{speechSynthesis.cancel()}catch(e){}try{src?.stop()}catch(e){}src=null;}
+$('test').onclick=async()=>{audioCtx();setState('speaking','Speaking…');await speak('Optimus online. All systems are ready, friend.');setState('idle','Online. Standing by.');};
+
+// ---------- brain ----------
+async function ask(text){
+  text=text.trim();if(!text)return;
+  const key=$('akey').value.trim();
+  add('me',text);
+  if(!key){add('op','I need a Claude API key first. Open Setup below and paste it in.');$('setup').open=true;return;}
+  history.push({role:'user',content:text});
+  setState('thinking','Thinking…');const out=add('op','…');
+  ctrl?.abort();ctrl=new AbortController();
+  try{
+    const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal:ctrl.signal,headers:{'x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true','content-type':'application/json'},body:JSON.stringify({model:$('model').value.trim()||'claude-sonnet-5-5',max_tokens:600,system:SYSTEM,messages:history.slice(-20)})});
+    const j=await r.json();
+    if(!r.ok)throw new Error(j?.error?.message||('Claude API '+r.status));
+    const reply=(j.content||[]).filter(b=>b.type==='text').map(b=>b.text).join(' ').trim()||'I have no answer for that yet.';
+    out.textContent=reply;history.push({role:'assistant',content:reply});
+    setState('speaking','Speaking…');await speak(reply);
+  }catch(e){
+    history.pop();
+    out.textContent=e.name==='AbortError'?'(stopped)':'Problem reaching Claude: '+e.message;
+  }
+  setState('idle','Online. Standing by.');
+  afterReply();
+}
+
+// ---------- voice in (Chrome / Edge / Safari speech recognition) ----------
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null,recOn=false,mode='',finalText='';
+if(!SR){hint.textContent='Voice input needs Chrome, Edge or Safari. You can type instead.';}
+function startRec(m){
+  if(!SR)return;
+  stopRec();mode=m;finalText='';live.textContent='';
+  rec=new SR();rec.lang='en-US';rec.interimResults=true;rec.continuous=(m==='wake');
+  rec.onresult=e=>{
+    let interim='';
+    for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;if(e.results[i].isFinal)finalText+=' '+t;else interim+=t;}
+    const all=(finalText+' '+interim).trim();
+    if(mode==='wake'){
+      const m=all.match(/\boptimus\b[,.!?]?\s*(.*)$/i);
+      live.textContent=m?all:'';
+      if(m&&finalText.trim()&&/\boptimus\b/i.test(finalText)){
+        const cmd=(finalText.match(/\boptimus\b[,.!?]?\s*(.*)$/i)||[])[1]?.trim();
+        if(cmd){stopRec();live.textContent='';ask(cmd);}
+        else{stopRec();startRec('talk');}
+      }
+    }else live.textContent=all;
+  };
+  rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){hint.textContent='Microphone blocked. Allow the mic for this page in Chrome (the icon in the address bar), then try again.';$('wake').checked=false;}else if(e.error!=='no-speech'&&e.error!=='aborted')hint.textContent='Mic error: '+e.error;};
+  rec.onend=()=>{
+    const was=mode;recOn=false;rec=null;
+    if(was==='talk'){const said=finalText.trim();live.textContent='';setState('idle','Online. Standing by.');hint.textContent='Tap the core and speak.';if(said)ask(said);else afterReply();}
+    else if(was==='wake'&&$('wake').checked&&state==='waiting')setTimeout(()=>{if(state==='waiting'&&!recOn)startRec('wake');},250);
+  };
+  try{rec.start();recOn=true;}catch(e){recOn=false;return;}
+  if(m==='talk'){setState('listening','Listening…');hint.textContent='Speak now. It sends when you pause.';}
+  else{setState('waiting','Waiting for "Optimus"');hint.textContent='Say "Optimus" followed by your question.';}
+}
+function stopRec(){const r=rec;mode='';rec=null;recOn=false;try{r?.abort()}catch(e){}}
+function afterReply(){
+  if(state!=='idle')return;
+  if($('wake').checked)startRec('wake');
+  else if($('convo').checked&&history.length&&SR)startRec('talk');
+}
+$('wake').addEventListener('change',()=>{if($('wake').checked&&state==='idle')startRec('wake');else if(!$('wake').checked&&state==='waiting'){stopRec();setState('idle','Online. Standing by.');hint.textContent='Tap the core and speak.';}});
+
+$('core').addEventListener('click',()=>{
+  audioCtx();
+  if(state==='listening'){try{rec?.stop()}catch(e){}return;}
+  if(state==='speaking'){stopSpeaking();return;}
+  if(state==='thinking'){ctrl?.abort();return;}
+  startRec('talk');
+});
+$('f').addEventListener('submit',e=>{e.preventDefault();audioCtx();const v=$('q').value;$('q').value='';stopRec();stopSpeaking();if(state==='waiting'||state==='listening')setState('idle','Online. Standing by.');ask(v);});
+$('clear').onclick=()=>{ctrl?.abort();stopSpeaking();stopRec();history=[];log.textContent='';setState('idle','Online. Standing by.');};
+}
+</script>
+</body>
+</html>
