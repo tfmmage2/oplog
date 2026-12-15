@@ -100,6 +100,11 @@ input[type=color]{height:44px;padding:4px}input[type=range]{padding:0;border:0;b
 #share .box h2{margin:0}#share .box p{margin:0;color:var(--mute);font-size:14px}
 #share .box button{width:100%}
 #share .box{max-height:100%;overflow:auto}
+#pop{position:fixed;z-index:30;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 30px #0005;padding:10px;width:min(360px,calc(100vw - 16px));display:flex;flex-direction:column;gap:8px}
+#pop[hidden]{display:none}#pop .pf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}#pop .pf.one{grid-template-columns:1fr}
+#pop label{font-size:12px;margin:0 0 2px}#pop input{padding:8px}
+.pacts{display:flex;flex-wrap:wrap;gap:6px}.pacts button{flex:1 1 auto;min-height:40px;font-size:14px;padding:0 10px}
+.hk{cursor:text}.pg svg .hk:hover,#bkPage .hk:hover{fill:#2f6fd622}
 #book{position:fixed;inset:0;background:#000c;z-index:25;display:flex;align-items:center;justify-content:center;padding:10px}
 #book[hidden]{display:none}
 .bbox{width:min(560px,100%);height:100%;display:flex;flex-direction:column;gap:10px}
@@ -133,7 +138,7 @@ input[type=color]{height:44px;padding:4px}input[type=range]{padding:0;border:0;b
 </section>
 <div id="ed" hidden>
 <p class="info" id="roNote" hidden style="max-width:1240px;margin:12px 16px 0"></p>
-<p class="tip"><strong style="color:var(--ink)">Build and print your own operator log book.</strong> Tap a page, or Edit, to change it. Changes show on every page it repeats on.</p>
+<p class="tip"><strong style="color:var(--ink)">Build and print your own operator log book.</strong> Tap any words on a page to change them right there, or tap Edit for all settings. Changes show on every page it repeats on.</p>
 <div class="prev" id="prev" aria-label="Pages"></div>
 <div class="bar">
 <button class="go" id="dl" type="button">Download PDF</button>
@@ -184,8 +189,9 @@ footer{border-top:1px solid var(--line);padding:18px 16px;text-align:center;font
 <p id="siMsg" role="status" style="color:var(--ink)"></p>
 <button type="button" id="siClose">Close</button>
 </form></div>
+<div id="pop" hidden role="dialog" aria-label="Edit on page"><div id="popF"></div><div class="pacts" id="popA"></div></div>
 <div id="book" hidden role="dialog" aria-label="Whole book preview"><div class="bbox">
-<div class="bh"><strong id="bkPos">Page 1</strong><button type="button" id="bkClose">Close</button></div>
+<div class="bh"><strong id="bkPos">Page 1</strong><span style="font-size:13px;color:#ccc">Tap words to edit</span><button type="button" id="bkClose">Close</button></div>
 <div class="bpage" id="bkPage"></div>
 <div class="bnav"><button type="button" id="bkPrev" aria-label="Previous page">‹ Prev</button><input id="bkRange" type="range" min="1" value="1" aria-label="Go to page"><button type="button" id="bkNext" aria-label="Next page">Next ›</button></div>
 </div></div>
@@ -353,39 +359,41 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const BLUE='#9fb9e3',RED='#e9a3ad';
 
 const dims=()=>{const z={'8.5x11':[612,792],'5.5x8.5':[396,612],'a4':[595.3,841.9],'6x9.5':[432,684]}[S.size];if(z)return z;const w=Math.min(17,Math.max(3,+S.cw||6)),h=Math.min(17,Math.max(3,+S.ch||9));return[w*72,h*72]};
-const entryRows=()=>[...S.lines.map(l=>({l:l[0],m:l[1],r:l[2],u:[l[3]||'',l[4]||'',l[5]||'']})),...Array.from({length:Math.max(0,+S.notes||0)},()=>({})),{r:S.sig,sig:true}];
+const entryRows=()=>[...S.lines.map((l,i)=>({l:l[0],m:l[1],r:l[2],u:[l[3]||'',l[4]||'',l[5]||''],li:i})),...Array.from({length:Math.max(0,+S.notes||0)},()=>({})),{r:S.sig,sig:true}];
 
 function geo(W,H,rows){const top=H*.0702,bot=H*.947;const rh=(bot-top)/rows;
 return{W,H,top,rh,side:W*.0625,tl:W*.132,red:W*.111,lw:W*.174,rw:W*.243,fs:Math.min(rh*.5,10.5*W/432)}}
 
 function ruled(p,g,rows){for(let i=0;i<rows;i++){const y=g.top+(i+1)*g.rh;p.line(g.side,y,g.W-g.side,y,BLUE,.75)}
 p.line(g.red,g.H*.026,g.red,g.H*.974,RED,1.5)}
-function rowText(p,g,i,r){const y=g.top+(i+1)*g.rh-g.rh*.22;
-if(r.l)p.text(r.l,g.tl,y,g.fs,{b:1});
-if(r.m)p.text(r.m,g.tl+g.lw,y,g.fs,{b:1});
-if(r.r)p.text(r.r,g.W-g.side-g.rw,y,g.fs,{b:1});
+function rowText(p,g,i,r){const y=g.top+(i+1)*g.rh-g.rh*.22,L=r.li!=null?'L:'+r.li+':':null;
+if(L&&p.hit)p.hit(g.side,g.top+i*g.rh,g.W-2*g.side,g.rh,L+'0');
+if(r.sig&&p.hit)p.hit(g.W-g.side-g.rw,g.top+i*g.rh,g.rw,g.rh,'SIG');
+if(r.l)p.text(r.l,g.tl,y,g.fs,{b:1,k:r.kl||(L&&L+'0')});
+if(r.m)p.text(r.m,g.tl+g.lw,y,g.fs,{b:1,k:L&&L+'1'});
+if(r.r)p.text(r.r,g.W-g.side-g.rw,y,g.fs,{b:1,k:r.sig?'SIG':L&&L+'2'});
 if(r.u){const us=g.fs*.82,o={color:'#333333',align:'right'},end=g.W-g.side-4,rx=g.W-g.side-g.rw-6;
 if(r.u[0])p.text(r.u[0],r.m?g.tl+g.lw-4:r.r?rx:end,y,us,o);
 if(r.u[1])p.text(r.u[1],r.r?rx:end,y,us,o);
 if(r.u[2])p.text(r.u[2],end,y,us,o)}}
-function tablePage(p,title,cols,rows,foot){const[W,H]=dims();const s=W/432,side=W*.0625,top=H*.115,bot=H*(foot?.9:.947),rh=(bot-top)/(rows+1),fs=Math.min(rh*.42,9*s);
+function tablePage(p,title,cols,rows,foot,ek){const[W,H]=dims();const s=W/432,side=W*.0625,top=H*.115,bot=H*(foot?.9:.947),rh=(bot-top)/(rows+1),fs=Math.min(rh*.42,9*s);
 p.text(title,side+2,H*.07,13*s,{b:1});
 const wts=cols.map(c=>Math.max(4,String(c).length+2)),sum=wts.reduce((a,b)=>a+b,0),tw=W-2*side;let x=side;const xs=[x];wts.forEach(w=>{x+=tw*w/sum;xs.push(x)});
 p.rect(side,top,tw,rh,'#eef3fb');
 for(let i=0;i<=rows+1;i++){const y=top+i*rh;p.line(side,y,W-side,y,i<=1||i===rows+1?'#5b7fb8':BLUE,i<=1?1:.75)}
 xs.forEach((xx,i)=>p.line(xx,top,xx,top+(rows+1)*rh,i===0||i===xs.length-1?'#5b7fb8':BLUE,.75));
-cols.forEach((c,i)=>{const cw=xs[i+1]-xs[i];const f=Math.min(fs,cw/Math.max(1,String(c).length*.56));p.text(c,xs[i]+3*s,top+rh*.68,f,{b:1})});
+cols.forEach((c,i)=>{const cw=xs[i+1]-xs[i];const f=Math.min(fs,cw/Math.max(1,String(c).length*.56));p.text(c,xs[i]+3*s,top+rh*.68,f,{b:1,k:ek&&'COL:'+i})});
 if(foot)p.text(foot,side+2,H*.945,10*s,{b:1})}
 const colList=()=>String(S.cols||'').split('\n').map(t=>t.trim()).filter(Boolean).slice(0,14);
 
-function logPage(p,n){if(S.layout==='table'){const[W,H]=dims();const s=W/432;tablePage(p,'Date:',colList(),Math.max(4,Math.min(40,+S.trows||24)),'Reviewed by:');p.text('Page '+n,W-W*.0625-4,H*.07,7.5*s,{align:'right',color:'#555555'});return}const[W,H]=dims();const E=entryRows(),per=+S.per;const rows=per*E.length+(per-1);const g=geo(W,H,rows);
+function logPage(p,n){if(S.layout==='table'){const[W,H]=dims();const s=W/432;tablePage(p,'Date:',colList(),Math.max(4,Math.min(40,+S.trows||24)),'Reviewed by:',1);p.text('Page '+n,W-W*.0625-4,H*.07,7.5*s,{align:'right',color:'#555555'});return}const[W,H]=dims();const E=entryRows(),per=+S.per;const rows=per*E.length+(per-1);const g=geo(W,H,rows);
 ruled(p,g,rows);p.text('Page '+n,g.W-g.side-4,H*.045,7.5*W/432,{align:'right',color:'#555555'});
 let i=0;for(let d=0;d<per;d++){for(const r of E)rowText(p,g,i++,r);i++}}
 
 function opsPage(p){const[W,H]=dims();const f=S.ops.split('\n').map(s=>s.trim()).filter(Boolean);
 const E=entryRows(),per=+S.per;const rows=per*E.length+(per-1);const g=geo(W,H,rows);
 ruled(p,g,rows);p.text('Operators',g.tl,H*.052,15*W/432,{b:1});
-const k=f.length+1;for(let i=0;i+f.length<=rows;i+=k)f.forEach((t,j)=>rowText(p,g,i+j,{l:t}))}
+const k=f.length+1;for(let i=0;i+f.length<=rows;i+=k)f.forEach((t,j)=>rowText(p,g,i+j,{l:t,kl:'OPS:'+j}))}
 
 function fillPage(p){if(S.fill==='blank')return;const[W,H]=dims();const E=entryRows(),per=+S.per;const rows=per*E.length+(per-1);const g=geo(W,H,rows);
 ruled(p,g,rows);p.text('Notes',g.tl,H*.052,15*W/432,{b:1})}
@@ -404,7 +412,7 @@ const BIND={coil:'Coil / spiral',hole:'3-hole punch',perfect:'Glued spine',saddl
 function gutter(n){return 72*({coil:.2,hole:.4,saddle:.05,none:0}[S.binding]??(n<=150?.1:n<=300?.2:n<=500?.3:.4))}
 function bindP(p,i,n){const[W]=dims();const g=gutter(n);if(!g)return p;const left=S.sides!=='both'||i%2===0,k=(W-g)/W,o=left?g:0,X=x=>o+x*k;
 return{line:(a,b,c,d,col,w)=>p.line(X(a),b,X(c),d,col,w),rect:(x,y,w,h,f,st,lw,rx)=>p.rect(X(x),y,w*k,h,f,st,lw,rx),text:(t,x,y,fs,op)=>p.text(t,X(x),y,fs,op),
-poly:(pts,f)=>p.poly(pts.map(q=>[X(q[0]),q[1]]),f),img:(d,x,y,w,h)=>p.img(d,X(x),y,w*k,h),width:(t,fs)=>p.width(t,fs)/k}}
+poly:(pts,f)=>p.poly(pts.map(q=>[X(q[0]),q[1]]),f),img:(d,x,y,w,h)=>p.img(d,X(x),y,w*k,h),width:(t,fs)=>p.width(t,fs)/k,hit:p.hit&&((x,y,w,h,kk)=>p.hit(X(x),y,w*k,h,kk))}}
 function pageSvg(fn){const[W,H]=dims();const p=svgP();p.rect(0,0,W,H,'#ffffff');fn(p);return`<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${p.o.join('')}</svg>`}
 function buildDoc(){const[W,H]=dims();const doc=new jspdf.jsPDF({unit:'pt',format:[W,H]});const p=pdfP(doc);pageList().forEach((pg,i)=>{if(i)doc.addPage([W,H]);pg.f(p)});return doc}
 function cover(p){const[W,H]=dims();const s=W/432,C=S.cv,ink=C.ink,cen=C.align==='center';
@@ -418,17 +426,17 @@ else if(C.deco==='double'){p.rect(18*s,18*s,W-36*s,H-36*s,null,A,2.25*s,rr);p.re
 const x=43.5*s,tx=cen?W/2:x,al=cen?'center':undefined;let y=58*s;
 if(LOGO){const lw=W*C.lw,lh=lw/LOGO.ar;p.img(LOGO.d,cen?(W-lw)/2:x,y,lw,lh);y+=lh+22*s}
 const mw=W-2*x-4*s,fit=(t,z)=>{const w=p.width(t,z);return w>mw?z*mw/w:z};const L1=fit(S.c1,78*s*C.k1),L2=fit(S.c2,37.5*s*C.k2);
-if(S.c1){y+=L1*.75;p.text(S.c1,tx,y,L1,{b:1,i:C.italic,color:ink,align:al});y+=L1*.17}
+if(S.c1){y+=L1*.75;p.text(S.c1,tx,y,L1,{b:1,i:C.italic,color:ink,align:al,k:'C1'});y+=L1*.17}
 if(S.c2){if(C.bar){const bw=Math.max(p.width(S.c1,L1),p.width(S.c2,L2));p.rect(cen?(W-bw)/2:x+2*s,y,bw,6.75*s*C.k1,ink);y+=6.75*s*C.k1+8*s}
-y+=L2*.78;p.text(S.c2,cen?W/2:x+2*s,y,L2,{b:1,color:ink,align:al})}
+y+=L2*.78;p.text(S.c2,cen?W/2:x+2*s,y,L2,{b:1,color:ink,align:al,k:'C2'})}
 const f=C.box?S.c4.split('\n').map(t=>t.trim()).filter(Boolean):[];
 const bh=f.length?(30+f.length*13.5+(f.length-1)*12)*s:0,by=H-43.5*s-bh;
 const T=S.c3.split('\n'),TS=24*s*C.kt,lh=TS*1.15;
 let ty=C.tpos==='under'?y+TS*2:C.tpos==='low'?(f.length?by:H-43.5*s)-24*s-(T.length-1)*lh:H*.43;
 if(C.deco==='band'&&T.join('').trim())p.rect(0,ty-TS*1.15,W,(T.length-1)*lh+TS*1.6,A);
-T.forEach((t,j)=>p.text(t,tx,ty+j*lh,TS,{b:1,color:ink,align:al}));
+T.forEach((t,j)=>p.text(t,tx,ty+j*lh,TS,{b:1,color:ink,align:al,k:'C3:'+j}));
 if(!f.length)return;p.rect(x,by,W-2*x,bh,C.boxc||'#ffffff','#333333',.75*s);
-f.forEach((t,j)=>{const yy=by+15*s+(j+1)*13.5*s+j*12*s-2*s;const fs=10.5*s;p.text(t,x+16.5*s,yy,fs,{b:1});
+f.forEach((t,j)=>{const yy=by+15*s+(j+1)*13.5*s+j*12*s-2*s;const fs=10.5*s;p.text(t,x+16.5*s,yy,fs,{b:1,k:'C4:'+j});
 const tw=p.width(t,fs)+6*s;p.line(x+16.5*s+tw,yy+1.5*s,W-x-16.5*s,yy+1.5*s,'#333333',1.1*s)})}
 
 /* SVG painter for preview */
@@ -436,7 +444,8 @@ function svgP(){const o=[];return{o,
 line:(a,b,c,d,col,w)=>o.push(`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="${col}" stroke-width="${w}"/>`),
 rect:(x,y,w,h,f,st,lw,rx)=>o.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}"${rx?` rx="${rx}"`:''} fill="${f||'none'}"${st?` stroke="${st}" stroke-width="${lw}"`:''}/>`),
 poly:(pts,f)=>o.push(`<polygon points="${pts.map(q=>q.join(',')).join(' ')}" fill="${f}"/>`),
-text:(t,x,y,fs,op={})=>o.push(`<text x="${x}" y="${y}" font-size="${fs}" font-family="Helvetica,Arial,sans-serif" font-weight="${op.b?700:400}"${op.i?' font-style="italic"':''} fill="${op.color||'#111111'}"${op.align==='right'?' text-anchor="end"':op.align==='center'?' text-anchor="middle"':''}>${esc(t)}</text>`),
+text:(t,x,y,fs,op={})=>{if(op.k){const w=String(t).length*fs*.6,x0=op.align==='right'?x-w:op.align==='center'?x-w/2:x;o.push(`<rect class="hk" data-k="${esc(op.k)}" x="${x0-2}" y="${y-fs}" width="${w+4}" height="${fs*1.35}" fill="transparent"/>`)}o.push(`<text${op.k?` data-k="${esc(op.k)}"`:''} x="${x}" y="${y}" font-size="${fs}" font-family="Helvetica,Arial,sans-serif" font-weight="${op.b?700:400}"${op.i?' font-style="italic"':''} fill="${op.color||'#111111'}"${op.align==='right'?' text-anchor="end"':op.align==='center'?' text-anchor="middle"':''}>${esc(t)}</text>`)},
+hit:(x,y,w,h,k)=>o.push(`<rect class="hk" data-k="${esc(k)}" x="${x}" y="${y}" width="${w}" height="${h}" fill="transparent"/>`),
 width:(t,fs)=>String(t||'').length*fs*.6,
 img:(d,x,y,w,h)=>o.push(`<image href="${d}" x="${x}" y="${y}" width="${w}" height="${h}"/>`)}}
 function svg(fn,cap,rep,t){const[W,H]=dims();const p=svgP();p.rect(0,0,W,H,'#ffffff');fn===cover?fn(p):fn(bindP(p,0,R().end));
@@ -663,6 +672,37 @@ $('shMe').addEventListener('click',()=>{if(!navigator.geolocation){$('shStat').t
 $('shStat').textContent='Getting your location…';navigator.geolocation.getCurrentPosition(p=>findShops(p.coords.latitude,p.coords.longitude),()=>{$('shStat').textContent='Location was not shared. Type your city instead.'},{timeout:15000,maximumAge:600000})});
 $('shCity').addEventListener('submit',async e=>{e.preventDefault();const c=$('shCityIn').value.trim();if(!c)return;$('shStat').textContent='Finding '+c+'…';
 try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+encodeURIComponent(c));const j=await r.json();if(!j.length)throw 0;findShops(+j[0].lat,+j[0].lon)}catch(x){$('shStat').textContent='Could not find that city. Try adding the province or state.'}});
+/* on-page editing */
+const nz=t=>String(t||'').split('\n').map(x=>x.trim()).filter(Boolean);
+function getK(k){const a=k.split(':');switch(a[0]){case'L':return(S.lines[+a[1]]||[])[+a[2]]||'';case'SIG':return S.sig;case'C1':return S.c1;case'C2':return S.c2;
+case'C3':return S.c3.split('\n')[+a[1]]||'';case'C4':return nz(S.c4)[+a[1]]||'';case'OPS':return nz(S.ops)[+a[1]]||'';case'COL':return colList()[+a[1]]||''}return''}
+function setK(k,v){const a=k.split(':'),n=+a[1];const setN=(str,i)=>{const L=nz(str);L[i]=v;return L.join('\n')};
+switch(a[0]){case'L':S.lines[n][+a[2]]=v;break;case'SIG':S.sig=v;break;case'C1':S.c1=v;break;case'C2':S.c2=v;break;
+case'C3':{const L=S.c3.split('\n');L[n]=v;S.c3=L.join('\n');break}case'C4':S.c4=setN(S.c4,n);break;case'OPS':S.ops=setN(S.ops,n);break;case'COL':S.cols=setN(S.cols,n);break}}
+let PK=null,PBOX=null;
+function placePop(){if(!PK)return;const host=PBOX||$('prev');let el=host.querySelector(`[data-k="${PK.split(':').slice(0,2).join(':')}${PK.startsWith('L:')?':0':''}"]`)||host.querySelector(`[data-k="${PK}"]`);
+const pop=$('pop');if(!el){pop.hidden=true;return}const r=el.getBoundingClientRect(),w=pop.offsetWidth||340,h=pop.offsetHeight||150;
+let top=r.bottom+6;if(top+h>innerHeight-8)top=Math.max(8,r.top-h-6);pop.style.top=top+'px';pop.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left))+'px'}
+function openPop(k,box){if(CUR&&CUR.ro)return;PK=k;PBOX=box;const a=k.split(':'),line=a[0]==='L';
+const lab={L:'Line',SIG:'Signature line',C1:'Big line 1',C2:'Big line 2',C3:'Title line',C4:'Box field',OPS:'Operator line',COL:'Column'}[a[0]];
+$('popF').innerHTML=line?`<div class="pf">${['Left label','Middle mark','Right label'].map((t,j)=>`<div><label for="pi${j}">${t}</label><input id="pi${j}" data-pk="L:${a[1]}:${j}" value="${esc(getK('L:'+a[1]+':'+j))}"></div>`).join('')}</div>`
+:`<div class="pf one"><div><label for="pi0">${lab}</label><input id="pi0" data-pk="${esc(k)}" value="${esc(getK(k))}"></div></div>`;
+$('popA').innerHTML=(line?'<button type="button" data-pa="up" aria-label="Move line up">↑ Up</button><button type="button" data-pa="down" aria-label="Move line down">↓ Down</button><button type="button" data-pa="add">+ Line below</button><button type="button" data-pa="del">Delete line</button>':'')+'<button type="button" class="go" data-pa="ok" style="width:auto">Done</button>';
+$('pop').hidden=false;placePop();const f=line?$('pi'+(+a[2]||0)):$('pi0');f.focus();f.select()}
+const closePop=()=>{$('pop').hidden=true;PK=null};
+$('popF').addEventListener('input',e=>{const k=e.target.dataset.pk;if(!k)return;setK(k,e.target.value);drawLines();fill();render();refreshBook();placePop()});
+$('popF').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();closePop()}});
+$('popA').addEventListener('click',e=>{const act=e.target.dataset.pa;if(!act)return;if(act==='ok')return closePop();const i=+PK.split(':')[1];
+if(act==='up'&&i>0){[S.lines[i-1],S.lines[i]]=[S.lines[i],S.lines[i-1]];PK='L:'+(i-1)+':0'}
+if(act==='down'&&i<S.lines.length-1){[S.lines[i+1],S.lines[i]]=[S.lines[i],S.lines[i+1]];PK='L:'+(i+1)+':0'}
+if(act==='add'){S.lines.splice(i+1,0,['New line:','','']);PK='L:'+(i+1)+':0'}
+if(act==='del'){S.lines.splice(i,1);drawLines();render();refreshBook();return closePop()}
+drawLines();render();refreshBook();openPop(PK,PBOX)});
+function refreshBook(){if(!$('book').hidden)showPg()}
+const onPageClick=box=>e=>{const t=e.target.closest('[data-k]');if(!t||(CUR&&CUR.ro))return;e.preventDefault();e.stopPropagation();openPop(t.dataset.k,box)};
+$('prev').addEventListener('click',onPageClick(null),true);$('bkPage').addEventListener('click',onPageClick($('bkPage')),true);
+document.addEventListener('pointerdown',e=>{if(!$('pop').hidden&&!e.target.closest('#pop')&&!e.target.closest('[data-k]'))closePop()});
+addEventListener('resize',placePop);$('prev').addEventListener('scroll',placePop);addEventListener('scroll',placePop,true);
 /* undo */
 let UNDO=[],LAST=null,NOUNDO=false;
 function track(){const j=JSON.stringify(S);if(LAST!==null&&j!==LAST&&!NOUNDO){UNDO.push(LAST);if(UNDO.length>60)UNDO.shift()}LAST=j;NOUNDO=false;$('undo').disabled=!UNDO.length}
