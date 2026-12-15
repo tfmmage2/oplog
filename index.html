@@ -100,6 +100,28 @@ input[type=color]{height:44px;padding:4px}input[type=range]{padding:0;border:0;b
 #share .box h2{margin:0}#share .box p{margin:0;color:var(--mute);font-size:14px}
 #share .box button{width:100%}
 #share .box{max-height:100%;overflow:auto}
+[hidden]{display:none!important}
+#edit{display:none!important}
+.pills{display:flex;gap:8px;overflow-x:auto;padding:12px 16px 4px;max-width:640px;margin:0 auto;scrollbar-width:none}
+.pills button{flex:0 0 auto;min-height:38px;border-radius:999px;font-size:14px;padding:0 14px}
+.pills button[aria-pressed=true]{background:light-dark(#111,#fff);color:light-dark(#fff,#111);border-color:transparent}
+.stage{position:relative;max-width:min(560px,calc(100vw - 24px));margin:8px auto 0;touch-action:pan-y}
+.pagebox svg{display:block;width:100%;height:auto;background:#fff;box-shadow:0 2px 14px #0003;border-radius:3px}
+#ovl input{position:absolute;font-family:Helvetica,Arial,sans-serif;font-weight:700;color:#111;background:#fff;border:2px solid var(--blue);border-radius:6px;padding:0 6px;box-shadow:0 2px 10px #0003}
+.cap{text-align:center;font-size:14px;color:var(--mute);margin:10px 16px 0}.tapt{text-align:center;font-size:13px;color:var(--mute);margin:2px 16px 0}
+#ed{padding-bottom:40px}
+.acts2{display:flex;gap:10px;max-width:min(560px,calc(100vw - 24px));margin:14px auto 0}.acts2 button{min-height:50px;font-size:16px}.acts2 .go{flex:1;max-width:none}
+.jump{display:flex;flex-wrap:wrap;gap:8px 14px;justify-content:center;align-items:center;font-size:14px;color:var(--mute);margin:18px 16px 0}.jump a{color:var(--blue);font-weight:600}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:15;display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line);box-shadow:0 -4px 16px #0002;justify-content:center}
+.dock[hidden]{display:none}.dock button{flex:1;max-width:160px;min-height:48px;font-size:16px}
+#panel{position:static!important;width:auto!important;max-width:640px;margin:26px auto 0;background:none!important;border:0!important;box-shadow:none!important;display:block}
+#panel[hidden]{display:none}#panel .ph{display:none}#panel .pb{overflow:visible;padding:0 16px}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px;scroll-margin-top:80px}
+.sech{font-size:20px;margin:0 0 12px}
+details.more{border:1px solid var(--line);border-radius:10px;padding:0 12px;margin-top:12px}
+details.more summary{min-height:48px;display:flex;align-items:center;font-weight:700;cursor:pointer}
+details.more[open]{padding-bottom:12px}
+.sw{margin-top:8px}
 #pop{position:fixed;z-index:30;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 30px #0005;padding:10px;width:min(360px,calc(100vw - 16px));display:flex;flex-direction:column;gap:8px}
 #pop[hidden]{display:none}#pop .pf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}#pop .pf.one{grid-template-columns:1fr}
 #pop label{font-size:12px;margin:0 0 2px}#pop input{padding:8px}
@@ -137,14 +159,20 @@ input[type=color]{height:44px;padding:4px}input[type=range]{padding:0;border:0;b
 <div class="presetgrid" id="presetBooks"></div>
 </section>
 <div id="ed" hidden>
-<p class="info" id="roNote" hidden style="max-width:1240px;margin:12px 16px 0"></p>
-<p class="tip"><strong style="color:var(--ink)">Build and print your own operator log book.</strong> Tap any words on a page to change them right there, or tap Edit for all settings. Changes show on every page it repeats on.</p>
-<div class="prev" id="prev" aria-label="Pages"></div>
-<div class="bar">
-<button class="go" id="dl" type="button">Download PDF</button>
-<button type="button" id="pv" style="margin-left:6px">Preview whole book</button>
-<button type="button" id="findShop" style="margin:6px 0 0 6px">Find a print shop</button>
-<div class="status" id="status" role="status"></div>
+<p class="info" id="roNote" hidden style="max-width:640px;margin:12px auto 0"></p>
+<nav class="pills" id="pills" aria-label="Pages in this book"></nav>
+<div class="stage" id="stage"><div class="pagebox" id="prev"></div><div id="ovl"></div></div>
+<p class="cap" id="cap"></p>
+<p class="tapt" id="tapt">Tap any words on the page to type. Swipe to see the other pages.</p>
+<div class="status" id="status" role="status" style="text-align:center"></div>
+<div class="acts2"><button type="button" id="undo2" disabled>Undo</button><button type="button" class="go" id="dl">Download PDF</button></div>
+<div class="jump" id="jump"><span>More settings below</span><a href="#sec-style">Cover style</a><a href="#sec-pages">Pages</a><a href="#sec-print">Print</a></div>
+<div class="dock" id="lineDock" hidden>
+<button type="button" data-la="up" aria-label="Move line up">↑</button>
+<button type="button" data-la="down" aria-label="Move line down">↓</button>
+<button type="button" data-la="add" aria-label="Add a line below">+ Add</button>
+<button type="button" data-la="del">Delete</button>
+<button type="button" class="go" data-la="ok">Done</button>
 </div>
 </div>
 <style>
@@ -189,9 +217,8 @@ footer{border-top:1px solid var(--line);padding:18px 16px;text-align:center;font
 <p id="siMsg" role="status" style="color:var(--ink)"></p>
 <button type="button" id="siClose">Close</button>
 </form></div>
-<div id="pop" hidden role="dialog" aria-label="Edit on page"><div id="popF"></div><div class="pacts" id="popA"></div></div>
 <div id="book" hidden role="dialog" aria-label="Whole book preview"><div class="bbox">
-<div class="bh"><strong id="bkPos">Page 1</strong><span style="font-size:13px;color:#ccc">Tap words to edit</span><button type="button" id="bkClose">Close</button></div>
+<div class="bh"><strong id="bkPos">Page 1</strong><button type="button" id="bkClose">Close</button></div>
 <div class="bpage" id="bkPage"></div>
 <div class="bnav"><button type="button" id="bkPrev" aria-label="Previous page">‹ Prev</button><input id="bkRange" type="range" min="1" value="1" aria-label="Go to page"><button type="button" id="bkNext" aria-label="Next page">Next ›</button></div>
 </div></div>
@@ -220,31 +247,25 @@ footer{border-top:1px solid var(--line);padding:18px 16px;text-align:center;font
 </div>
 <button type="button" id="shClose">Close</button>
 </div></div>
-<div id="panel" hidden role="dialog" aria-label="Edit pages">
-<div class="ph"><strong>Edit</strong><button type="button" id="undo" disabled>Undo</button><button type="button" id="done">Done</button></div>
-<div class="tabs" id="tabs">
-<button type="button" data-t="cover">Cover</button>
-<button type="button" data-t="ops">Operators</button>
-<button type="button" data-t="log">Log pages</button>
-<button type="button" data-t="back">Back pages</button>
-</div>
+<div id="panel" hidden role="dialog" aria-label="Book settings">
+<div class="ph"><strong id="pTitle">Style</strong><button type="button" id="undo" disabled>Undo</button><button type="button" id="done">Done</button></div>
+<div id="tabs" hidden></div>
 <div class="pb">
-<div class="sec" data-s="cover">
-<div class="info" id="iCover"></div><div class="grid2" style="margin:0 0 14px"><div><label for="cf">From page</label><input id="cf" type="number" min="1" inputmode="numeric" disabled></div><div><label for="ct">To page</label><input id="ct" type="number" min="1" inputmode="numeric"></div></div>
-<div class="grid2" style="margin-top:0">
-<div><label for="c1">Big line 1</label><input id="c1"></div>
-<div><label for="c2">Big line 2</label><input id="c2"></div>
-</div>
-<div class="f"><label for="c3">Title (one per line)</label><textarea id="c3" rows="2"></textarea></div>
-<div class="f"><label for="c4">Box fields (one per line)</label><textarea id="c4" rows="3"></textarea></div>
-<h2 style="margin-top:18px">Look</h2>
-<p class="hint">Start from a style, then change anything.</p>
+<div class="sec" data-s="style" id="sec-style"><h2 class="sech">Cover style</h2>
 <div class="presets" id="presets"></div>
+<div class="f"><label for="cv-deco">Design</label><select id="cv-deco" data-cv="deco"><option value="none">Plain</option><option value="stripe">Side stripe</option><option value="band">Band behind title</option><option value="corner">Corner triangle</option><option value="diagonal">Diagonal stripe</option><option value="bars">Top and bottom bars</option><option value="double">Double border</option></select></div>
+<div class="sw" data-key="bg"></div>
+<details class="more"><summary>Text and accent colours</summary>
+<div class="sw" data-key="ink"></div>
+<div class="sw" data-key="ac"></div>
+</details>
+<details class="more"><summary>Logo</summary>
+<div class="f"><label for="logo">Logo or picture (PNG or JPG)</label><input id="logo" type="file" accept="image/png,image/jpeg"></div>
+<div class="grid2"><div><label for="cv-lw">Logo size</label><input id="cv-lw" data-cv="lw" type="range" min="0.15" max="0.9" step="0.05"></div>
+<div style="align-self:end"><button type="button" id="noLogo">Remove logo</button></div></div>
+</details>
+<details class="more"><summary>Text sizes and border</summary>
 <div class="grid2">
-<div style="grid-column:span 2"><label for="cv-deco">Design</label><select id="cv-deco" data-cv="deco"><option value="none">Plain</option><option value="stripe">Side stripe</option><option value="band">Band behind title</option><option value="corner">Corner triangle</option><option value="diagonal">Diagonal stripe</option><option value="bars">Top and bottom bars</option><option value="double">Double border</option></select></div>
-<div class="sw" data-key="bg" style="grid-column:span 2"></div>
-<div class="sw" data-key="ink" style="grid-column:span 2"></div>
-<div class="sw" data-key="ac" style="grid-column:span 2"></div>
 <div><label for="cv-align">Line up text</label><select id="cv-align" data-cv="align"><option value="left">Left</option><option value="center">Centre</option></select></div>
 <div><label for="cv-tpos">Title position</label><select id="cv-tpos" data-cv="tpos"><option value="middle">Middle of page</option><option value="under">Under big text</option><option value="low">Above the box</option></select></div>
 <div><label for="cv-k1">Big line 1 size</label><input id="cv-k1" data-cv="k1" type="range" min="0.4" max="1.6" step="0.05"></div>
@@ -258,61 +279,70 @@ footer{border-top:1px solid var(--line);padding:18px 16px;text-align:center;font
 <label><input type="checkbox" data-cv="box"> Box at bottom</label>
 <label><input type="checkbox" data-cv="round"> Rounded border corners</label>
 </div>
-<div class="f"><label for="logo">Logo or picture (PNG or JPG)</label><input id="logo" type="file" accept="image/png,image/jpeg"></div>
-<div class="grid2"><div><label for="cv-lw">Logo size</label><input id="cv-lw" data-cv="lw" type="range" min="0.15" max="0.9" step="0.05"></div>
-<div style="align-self:end"><button type="button" id="noLogo">Remove logo</button></div></div>
+<div class="grid2"><div><label for="c1">Big line 1</label><input id="c1"></div><div><label for="c2">Big line 2</label><input id="c2"></div></div>
+<div class="f"><label for="c3">Title (one per line)</label><textarea id="c3" rows="2"></textarea></div>
+<div class="f"><label for="c4">Box fields (one per line)</label><textarea id="c4" rows="3"></textarea></div>
+</details>
 </div>
-<div class="sec" data-s="ops">
-<div class="info" id="iOps"></div><div class="grid2" style="margin:0 0 14px"><div><label for="of">From page</label><input id="of" type="number" min="1" inputmode="numeric"></div><div><label for="ot">To page</label><input id="ot" type="number" min="1" inputmode="numeric"></div></div>
-<div><label for="ops">Lines for each operator (one per line)</label><textarea id="ops" rows="3"></textarea></div>
-<p class="hint" style="margin-top:10px">To remove the Operators page, set To page one less than From page.</p>
+<div class="sec" data-s="pages" id="sec-pages"><h2 class="sech">Pages</h2>
+<div class="info" id="iLog"></div>
+<div class="grid2" style="margin-top:0">
+<div><label for="pages">Log pages</label><input id="pages" type="number" min="1" max="600" inputmode="numeric"></div>
+<div id="perBox"><label for="per">Entries per page</label><select id="per"><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
+<div><label for="layout">Page layout</label><select id="layout"><option value="entries">Entries (lines)</option><option value="table">Table (hourly readings)</option></select></div>
+<div id="notesBox"><label for="notes">Blank note lines</label><input id="notes" type="number" min="0" max="12" inputmode="numeric"></div>
 </div>
-<div class="sec" data-s="back">
+<div id="tableBox" hidden>
+<div class="f"><label for="cols">Table columns (one per line, add units like "HWH °C")</label><textarea id="cols" rows="6"></textarea></div>
+<div class="grid2"><div><label for="trows">Rows per page</label><input id="trows" type="number" min="4" max="40" inputmode="numeric"></div></div>
+</div>
+<div id="entryBox">
+<details class="more"><summary>All lines as a list, with units</summary>
+<p class="hint">Drag ⠿ to reorder. Units print next to the blank.</p>
+<div id="lines"></div>
+<button type="button" id="addLine">Add line</button>
+<div class="f"><label for="sig">Last line (right)</label><input id="sig"></div>
+</details>
+</div>
+<details class="more"><summary>Operators page</summary>
+<div class="info" id="iOps"></div>
+<div class="grid2" style="margin-top:0"><div><label for="opsPages">Operators pages</label><input id="opsPages" type="number" min="0" max="5" inputmode="numeric"></div></div>
+<div class="f"><label for="ops">Lines for each operator (one per line)</label><textarea id="ops" rows="3"></textarea></div>
+</details>
+<details class="more"><summary>Notes pages between log pages</summary>
+<div class="grid2">
+<div><label for="step">Log page on</label><select id="step"><option value="1">Every page</option><option value="2">Every other page</option><option value="3">Every 3rd page</option><option value="4">Every 4th page</option></select></div>
+<div><label for="fill">Pages in between</label><select id="fill"><option value="lined">Lined notes page</option><option value="blank">Blank page</option></select></div>
+</div>
+</details>
+<details class="more"><summary>Back pages</summary>
 <div class="info" id="iBack"></div>
-<p class="hint">Pages added at the back of the book, after the log pages.</p>
 <div class="grid2" style="margin-top:0">
 <div><label for="review">Supervisor review pages</label><input id="review" type="number" min="0" max="20" inputmode="numeric"></div>
 <div><label for="oos">Out-of-service and tag pages</label><input id="oos" type="number" min="0" max="20" inputmode="numeric"></div>
 </div>
-<p class="hint" style="margin-top:10px">Review pages: date, pages reviewed, reviewed by, signature. Out-of-service pages: date, equipment, reason, tag number, date returned, initials.</p>
+</details>
+<details class="more"><summary>Exact page numbers</summary>
+<div class="info" id="iCover"></div>
+<div class="grid2"><div><label for="cf">Cover from page</label><input id="cf" type="number" min="1" inputmode="numeric" disabled></div><div><label for="ct">Cover to page</label><input id="ct" type="number" min="1" inputmode="numeric"></div>
+<div><label for="of">Operators from page</label><input id="of" type="number" min="1" inputmode="numeric"></div><div><label for="ot">Operators to page</label><input id="ot" type="number" min="1" inputmode="numeric"></div>
+<div><label for="lf">Log from page</label><input id="lf" type="number" min="1" inputmode="numeric"></div><div><label for="lt">Log to page</label><input id="lt" type="number" min="1" inputmode="numeric"></div></div>
+</details>
+<button type="button" id="reset" style="margin-top:16px">Reset everything to original</button>
 </div>
-<div class="sec" data-s="log">
-<div class="info" id="iLog"></div><div class="grid2" style="margin:0 0 14px"><div><label for="lf">From page</label><input id="lf" type="number" min="1" inputmode="numeric"></div><div><label for="lt">To page</label><input id="lt" type="number" min="1" inputmode="numeric"></div></div>
+<div class="sec" data-s="print" id="sec-print"><h2 class="sech">Print</h2>
+<div class="info" id="iBind"></div>
 <div class="grid2" style="margin-top:0">
-<div><label for="step">Log page on</label><select id="step"><option value="1">Every page</option><option value="2">Every other page</option><option value="3">Every 3rd page</option><option value="4">Every 4th page</option></select></div>
-<div><label for="fill">Pages in between</label><select id="fill"><option value="lined">Lined notes page</option><option value="blank">Blank page</option></select></div>
-<div><label for="layout">Page layout</label><select id="layout"><option value="entries">Entries (lines)</option><option value="table">Table (hourly readings)</option></select></div>
-<div id="perBox"><label for="per">Entries per page</label><select id="per"><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
-</div>
-<div id="tableBox" hidden>
-<h2 style="margin-top:18px">Table columns</h2>
-<p class="hint">One column per line, first one on the left. Add units in the name, like "HWH °C". Each page is one day.</p>
-<textarea id="cols" rows="7"></textarea>
-<div class="grid2"><div><label for="trows">Rows per page</label><input id="trows" type="number" min="4" max="40" inputmode="numeric"></div></div>
-</div>
-<div id="entryBox">
-<h2 style="margin-top:18px">Entry lines</h2>
-<p class="hint">Drag ⠿ to reorder. Left label · middle mark · right label. Each line repeats in every entry.</p>
-<div id="lines"></div>
-<button type="button" id="addLine">Add line</button>
-<div class="grid2">
-<div><label for="notes">Blank note lines</label><input id="notes" type="number" min="0" max="12" inputmode="numeric"></div>
-<div><label for="sig">Last line (right)</label><input id="sig"></div>
-</div>
-</div>
-<datalist id="units"><option value="°C"><option value="°F"><option value="kPa"><option value="psi"><option value="%"><option value="A"><option value="V"><option value="in. WC"><option value="L/s"><option value="GPM"></datalist>
-<div class="f"><label for="size">Page size (whole book)</label><select id="size"><option value="6x9.5">6 × 9.5 in (notebook)</option><option value="5.5x8.5">5.5 × 8.5 in (half letter)</option><option value="8.5x11">8.5 × 11 in (Letter)</option><option value="a4">A4</option><option value="custom">Custom size</option></select></div>
-<div class="grid2" id="customBox" hidden><div><label for="cw">Width (inches)</label><input id="cw" type="number" min="3" max="17" step="0.1" inputmode="decimal"></div><div><label for="ch">Height (inches)</label><input id="ch" type="number" min="3" max="17" step="0.1" inputmode="decimal"></div></div>
-<h2 style="margin-top:18px">Printing and binding</h2>
-<div class="grid2" style="margin-top:0">
+<div><label for="size">Page size</label><select id="size"><option value="6x9.5">6 × 9.5 in (notebook)</option><option value="5.5x8.5">5.5 × 8.5 in (half letter)</option><option value="8.5x11">8.5 × 11 in (Letter)</option><option value="a4">A4</option><option value="custom">Custom size</option></select></div>
 <div><label for="binding">Binding</label><select id="binding"><option value="coil">Coil / spiral</option><option value="hole">3-hole punch (binder)</option><option value="perfect">Glued spine (paperback)</option><option value="saddle">Stapled booklet</option><option value="none">No binding (clipboard)</option></select></div>
 <div><label for="sides">Printed on</label><select id="sides"><option value="one">One side of each sheet</option><option value="both">Both sides</option></select></div>
 </div>
+<div class="grid2" id="customBox" hidden><div><label for="cw">Width (inches)</label><input id="cw" type="number" min="3" max="17" step="0.1" inputmode="decimal"></div><div><label for="ch">Height (inches)</label><input id="ch" type="number" min="3" max="17" step="0.1" inputmode="decimal"></div></div>
 <div class="checks" id="cbBox"><label><input type="checkbox" id="coverBlank"> Blank page behind the cover</label></div>
-<p class="info" id="iBind" style="margin-top:10px"></p>
 <p class="hint" id="total" style="margin-top:10px"></p>
-<button type="button" id="reset">Reset everything to original</button>
+<div class="grid2"><button type="button" id="pv">Preview whole book</button><button type="button" id="findShop">Find a print shop</button></div>
 </div>
+<datalist id="units"><option value="°C"><option value="°F"><option value="kPa"><option value="psi"><option value="%"><option value="A"><option value="V"><option value="in. WC"><option value="L/s"><option value="GPM"></datalist>
 </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -367,8 +397,8 @@ return{W,H,top,rh,side:W*.0625,tl:W*.132,red:W*.111,lw:W*.174,rw:W*.243,fs:Math.
 function ruled(p,g,rows){for(let i=0;i<rows;i++){const y=g.top+(i+1)*g.rh;p.line(g.side,y,g.W-g.side,y,BLUE,.75)}
 p.line(g.red,g.H*.026,g.red,g.H*.974,RED,1.5)}
 function rowText(p,g,i,r){const y=g.top+(i+1)*g.rh-g.rh*.22,L=r.li!=null?'L:'+r.li+':':null;
-if(L&&p.hit)p.hit(g.side,g.top+i*g.rh,g.W-2*g.side,g.rh,L+'0');
-if(r.sig&&p.hit)p.hit(g.W-g.side-g.rw,g.top+i*g.rh,g.rw,g.rh,'SIG');
+const yt=g.top+i*g.rh;if(p.hit){if(L){p.hit(g.side,yt,g.tl+g.lw-g.side,g.rh,L+'0',g.fs);p.hit(g.tl+g.lw,yt,g.W-g.side-g.rw-g.tl-g.lw,g.rh,L+'1',g.fs);p.hit(g.W-g.side-g.rw,yt,g.rw,g.rh,L+'2',g.fs)}
+if(r.sig)p.hit(g.W-g.side-g.rw,yt,g.rw,g.rh,'SIG',g.fs);if(r.kl)p.hit(g.side,yt,g.W-2*g.side,g.rh,r.kl,g.fs)}
 if(r.l)p.text(r.l,g.tl,y,g.fs,{b:1,k:r.kl||(L&&L+'0')});
 if(r.m)p.text(r.m,g.tl+g.lw,y,g.fs,{b:1,k:L&&L+'1'});
 if(r.r)p.text(r.r,g.W-g.side-g.rw,y,g.fs,{b:1,k:r.sig?'SIG':L&&L+'2'});
@@ -412,7 +442,7 @@ const BIND={coil:'Coil / spiral',hole:'3-hole punch',perfect:'Glued spine',saddl
 function gutter(n){return 72*({coil:.2,hole:.4,saddle:.05,none:0}[S.binding]??(n<=150?.1:n<=300?.2:n<=500?.3:.4))}
 function bindP(p,i,n){const[W]=dims();const g=gutter(n);if(!g)return p;const left=S.sides!=='both'||i%2===0,k=(W-g)/W,o=left?g:0,X=x=>o+x*k;
 return{line:(a,b,c,d,col,w)=>p.line(X(a),b,X(c),d,col,w),rect:(x,y,w,h,f,st,lw,rx)=>p.rect(X(x),y,w*k,h,f,st,lw,rx),text:(t,x,y,fs,op)=>p.text(t,X(x),y,fs,op),
-poly:(pts,f)=>p.poly(pts.map(q=>[X(q[0]),q[1]]),f),img:(d,x,y,w,h)=>p.img(d,X(x),y,w*k,h),width:(t,fs)=>p.width(t,fs)/k,hit:p.hit&&((x,y,w,h,kk)=>p.hit(X(x),y,w*k,h,kk))}}
+poly:(pts,f)=>p.poly(pts.map(q=>[X(q[0]),q[1]]),f),img:(d,x,y,w,h)=>p.img(d,X(x),y,w*k,h),width:(t,fs)=>p.width(t,fs)/k,hit:p.hit&&((x,y,w,h,kk,fs)=>p.hit(X(x),y,w*k,h,kk,fs))}}
 function pageSvg(fn){const[W,H]=dims();const p=svgP();p.rect(0,0,W,H,'#ffffff');fn(p);return`<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${p.o.join('')}</svg>`}
 function buildDoc(){const[W,H]=dims();const doc=new jspdf.jsPDF({unit:'pt',format:[W,H]});const p=pdfP(doc);pageList().forEach((pg,i)=>{if(i)doc.addPage([W,H]);pg.f(p)});return doc}
 function cover(p){const[W,H]=dims();const s=W/432,C=S.cv,ink=C.ink,cen=C.align==='center';
@@ -444,8 +474,8 @@ function svgP(){const o=[];return{o,
 line:(a,b,c,d,col,w)=>o.push(`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="${col}" stroke-width="${w}"/>`),
 rect:(x,y,w,h,f,st,lw,rx)=>o.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}"${rx?` rx="${rx}"`:''} fill="${f||'none'}"${st?` stroke="${st}" stroke-width="${lw}"`:''}/>`),
 poly:(pts,f)=>o.push(`<polygon points="${pts.map(q=>q.join(',')).join(' ')}" fill="${f}"/>`),
-text:(t,x,y,fs,op={})=>{if(op.k){const w=String(t).length*fs*.6,x0=op.align==='right'?x-w:op.align==='center'?x-w/2:x;o.push(`<rect class="hk" data-k="${esc(op.k)}" x="${x0-2}" y="${y-fs}" width="${w+4}" height="${fs*1.35}" fill="transparent"/>`)}o.push(`<text${op.k?` data-k="${esc(op.k)}"`:''} x="${x}" y="${y}" font-size="${fs}" font-family="Helvetica,Arial,sans-serif" font-weight="${op.b?700:400}"${op.i?' font-style="italic"':''} fill="${op.color||'#111111'}"${op.align==='right'?' text-anchor="end"':op.align==='center'?' text-anchor="middle"':''}>${esc(t)}</text>`)},
-hit:(x,y,w,h,k)=>o.push(`<rect class="hk" data-k="${esc(k)}" x="${x}" y="${y}" width="${w}" height="${h}" fill="transparent"/>`),
+text:(t,x,y,fs,op={})=>{if(op.k){const w=String(t).length*fs*.6,x0=op.align==='right'?x-w:op.align==='center'?x-w/2:x;o.push(`<rect class="hk" data-fs="${fs}" data-k="${esc(op.k)}" x="${x0-2}" y="${y-fs}" width="${w+4}" height="${fs*1.35}" fill="transparent"/>`)}o.push(`<text${op.k?` data-k="${esc(op.k)}"`:''} x="${x}" y="${y}" font-size="${fs}" font-family="Helvetica,Arial,sans-serif" font-weight="${op.b?700:400}"${op.i?' font-style="italic"':''} fill="${op.color||'#111111'}"${op.align==='right'?' text-anchor="end"':op.align==='center'?' text-anchor="middle"':''}>${esc(t)}</text>`)},
+hit:(x,y,w,h,k,fs)=>o.push(`<rect class="hk" data-fs="${fs||10}" data-k="${esc(k)}" x="${x}" y="${y}" width="${w}" height="${h}" fill="transparent"/>`),
 width:(t,fs)=>String(t||'').length*fs*.6,
 img:(d,x,y,w,h)=>o.push(`<image href="${d}" x="${x}" y="${y}" width="${w}" height="${h}"/>`)}}
 function svg(fn,cap,rep,t){const[W,H]=dims();const p=svgP();p.rect(0,0,W,H,'#ffffff');fn===cover?fn(p):fn(bindP(p,0,R().end));
@@ -463,14 +493,11 @@ img:(d,x,y,w,h)=>doc.addImage(d,'PNG',x,y,w,h)}}
 const rng=(a,b)=>a===b?`page ${a}`:`pages ${a} to ${b}`;
 function R(){const c=+S.coverPages,o=+S.opsPages,n=+S.pages,v=+S.review||0,x=+S.oos||0,e=c+o+n;return{c:[1,c],o:[c+1,c+o],l:[c+o+1,e],v:[e+1,e+v],x:[e+v+1,e+v+x],o0:o,n,c0:c,v0:v,x0:x,end:e+v+x}}
 function render(){const r=R(),tbl=S.layout==='table',per=tbl?1:+S.per,st=+S.step||1,L=logs(),days=L*per,total=r.end;
-$('prev').innerHTML=svg(cover,'Cover',(r.c0>1?`Repeats ${r.c0}× · `:'')+rng(...r.c),'cover')+
-(r.o0>0?svg(opsPage,'Operators page',`Repeats ${r.o0}× · ${rng(...r.o)}`,'ops'):'')+
-svg(p=>logPage(p,1),'Log page',st>1?`${L} log pages · ${['','','every other page','every 3rd page','every 4th page'][st]} · ${rng(...r.l)}`:`Repeats ${r.n}× · ${rng(...r.l)}`,'log')+(st>1?svg(fillPage,S.fill==='blank'?'Blank page':'Notes page',`${r.n-L} pages · between log pages`,'log'):'');
-$('prev').innerHTML+=(r.v0?svg(reviewPage,'Supervisor review',`Repeats ${r.v0}× · ${rng(...r.v)}`,'back'):'')+(r.x0?svg(oosPage,'Out-of-service and tags',`Repeats ${r.x0}× · ${rng(...r.x)}`,'back'):'');
+drawStage();
 $('iBack').innerHTML=(r.v0||r.x0)?[r.v0?`Supervisor review on <b>${rng(...r.v)}</b>`:'',r.x0?`Out-of-service and tags on <b>${rng(...r.x)}</b>`:''].filter(Boolean).join('.<br>')+'.':'No back pages right now. Add some below.';
-$('tableBox').hidden=!tbl;$('entryBox').hidden=tbl;$('perBox').hidden=tbl;$('customBox').hidden=S.size!=='custom';
+$('tableBox').hidden=!tbl;$('entryBox').hidden=tbl;$('perBox').hidden=tbl;$('notesBox').hidden=tbl;$('customBox').hidden=S.size!=='custom';
 $('iCover').innerHTML=`On <b>${rng(...r.c)}</b>.`;
-$('iOps').innerHTML=r.o0>0?`Repeats <b>${r.o0}×</b>, on <b>${rng(...r.o)}</b>.`:'No Operators page right now. Set To page to add one.';
+$('iOps').innerHTML=r.o0>0?`Repeats <b>${r.o0}×</b>, on <b>${rng(...r.o)}</b>.`:'No Operators page right now. Set Operators pages to 1 to add one.';
 $('iLog').innerHTML=(st>1?`<b>${L} log pages</b> on ${['','','every other page','every 3rd page','every 4th page'][st]} of <b>${rng(...r.l)}</b>, with ${r.n-L} ${S.fill==='blank'?'blank':'notes'} pages between.<br>`:`Repeats <b>${r.n}×</b>, on <b>${rng(...r.l)}</b>.<br>`)+(tbl?`One day per page: ${days} days, about ${(days/365).toFixed(1)} years.`:`${days} days of entries, about ${(days/365).toFixed(1)} years.`);
 const put=(id,v)=>{if(document.activeElement!==$(id))$(id).value=v};
 put('cf',1);put('ct',r.c[1]);put('of',r.o[0]);put('ot',r.o0>0?r.o[1]:r.o[0]-1);put('lf',r.l[0]);put('lt',r.l[1]);
@@ -493,10 +520,10 @@ function drawLines(){$('lines').innerHTML=S.lines.map((l,i)=>`<div class="row3" 
 $('lines').addEventListener('input',e=>{const t=e.target;if(t.dataset.i==null)return;S.lines[+t.dataset.i][+t.dataset.k]=t.value;render()});
 $('lines').addEventListener('click',e=>{const d=e.target.dataset.del;if(d==null)return;S.lines.splice(+d,1);drawLines();render()});
 $('addLine').addEventListener('click',()=>{S.lines.push(['New line:','','']);drawLines();render()});
-const fields=['notes','sig','size','per','step','fill','ops','c1','c2','c3','c4','layout','cols','trows','cw','ch','review','oos','binding','sides'];
+const fields=['notes','sig','size','per','step','fill','ops','c1','c2','c3','c4','layout','cols','trows','cw','ch','review','oos','binding','sides','pages','opsPages'];
 function fill(){fields.forEach(f=>$(f).value=S[f]);$('coverBlank').checked=!!S.coverBlank;drawLines()}
 $('coverBlank').addEventListener('change',()=>{S.coverBlank=$('coverBlank').checked;render()});
-fields.forEach(f=>$(f).addEventListener('input',()=>{let v=$(f).value;if(['per','step'].includes(f))v=Math.max(1,parseInt(v)||0);if(['notes','trows','review','oos'].includes(f))v=Math.max(0,parseInt(v)||0);if(['cw','ch'].includes(f))v=parseFloat(v)||0;S[f]=v;render()}));
+fields.forEach(f=>$(f).addEventListener('input',()=>{let v=$(f).value;if(['per','step','pages'].includes(f))v=Math.max(1,Math.min(600,parseInt(v)||0));if(f==='opsPages')v=Math.max(0,Math.min(5,parseInt(v)||0));if(['notes','trows','review','oos'].includes(f))v=Math.max(0,parseInt(v)||0);if(['cw','ch'].includes(f))v=parseFloat(v)||0;S[f]=v;render()}));
 $('reset').addEventListener('click',()=>{const keep=S.cv;S=structuredClone(DEF);S.cv=keep;fixCv();fillCv();fill();render()});
 
 let dl=null;
@@ -509,13 +536,11 @@ if(!dl){const u=URL.createObjectURL(doc.output('blob'));const a=document.createE
 try{await dl.save({filename:((CUR&&CUR.name)||'Operator Log Book').replace(/[^\w .-]/g,'')+'.pdf',data:doc.output('arraybuffer')});st.textContent='Saved.'}
 catch(e){st.textContent=e&&e.code==='declined'?'Download cancelled.':'Could not save the file here. Try opening the page in a browser.'}});
 
-function openP(t){if(CUR&&CUR.ro)return;$('panel').hidden=false;$('edit').setAttribute('aria-expanded','true');
-document.querySelectorAll('.sec').forEach(x=>x.hidden=x.dataset.s!==t);
-document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t))}
+function openP(t){if(CUR&&CUR.ro)return;t={cover:'style',ops:'pages',log:'pages',back:'pages'}[t]||t;const el=$('sec-'+t);if(el)el.scrollIntoView({behavior:'smooth',block:'start'})}
 $('edit').addEventListener('click',()=>{if($('panel').hidden)openP('log');else $('done').click()});
-$('done').addEventListener('click',()=>{$('panel').hidden=true;$('edit').setAttribute('aria-expanded','false');$('edit').focus()});
+$('undo2').addEventListener('click',()=>$('undo').click());
 $('tabs').addEventListener('click',e=>{const t=e.target.dataset.t;if(t)openP(t)});
-$('prev').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b)openP(b.dataset.open)});
+
 let drag=null;
 $('lines').addEventListener('pointerdown',e=>{const h=e.target.closest('[data-h]');if(!h)return;e.preventDefault();
 const row=h.closest('.row3');row.classList.add('drag');try{h.setPointerCapture(e.pointerId)}catch(_){}drag={row,h}});
@@ -556,7 +581,7 @@ return`<div class="bk"><button type="button" class="open" data-open-book="${b.id
 window.scrollTo(0,0)}
 function openBook(id,view){const b=view||LIB.books.find(x=>x.id===id);if(!b)return;CUR=b;S=Object.assign(structuredClone(DEF),structuredClone(b.S));fixCv();LOGO=b.logo||null;
 $('lib').hidden=true;$('ed').hidden=false;['back','bname','edit'].forEach(i=>$(i).hidden=false);$('brand').hidden=true;$('acct').hidden=true;$('theme').hidden=true;$('bname').value=b.name;$('status').textContent='';
-const ro=!!b.ro;$('edit').hidden=ro;$('bname').disabled=ro;$('roNote').hidden=!ro;if(ro)$('roNote').textContent=`Shared with you by ${b.ownerEmail||'a team member'}. You can view, preview and print it. To change it, go back and tap "Make my own copy".`;
+const ro=!!b.ro;$('edit').hidden=ro;$('panel').hidden=ro;$('undo2').hidden=ro;$('jump').hidden=ro;$('bname').disabled=ro;$('roNote').hidden=!ro;if(ro)$('roNote').textContent=`Shared with you by ${b.ownerEmail||'a team member'}. You can view, preview and print it. To change it, go back and tap "Make my own copy".`;
 fillCv();fill();resetUndo();render();window.scrollTo(0,0)}
 function newBook(k){const pr=PRESETS[k];const st=structuredClone(DEF);st.lines=structuredClone(pr.lines);st.notes=pr.notes;st.cv=structuredClone(LOOKS['Black']);
 let name=pr.name,i=2;while(LIB.books.some(b=>b.name===name))name=pr.name+' '+i++;
@@ -679,35 +704,47 @@ case'C3':return S.c3.split('\n')[+a[1]]||'';case'C4':return nz(S.c4)[+a[1]]||'';
 function setK(k,v){const a=k.split(':'),n=+a[1];const setN=(str,i)=>{const L=nz(str);L[i]=v;return L.join('\n')};
 switch(a[0]){case'L':S.lines[n][+a[2]]=v;break;case'SIG':S.sig=v;break;case'C1':S.c1=v;break;case'C2':S.c2=v;break;
 case'C3':{const L=S.c3.split('\n');L[n]=v;S.c3=L.join('\n');break}case'C4':S.c4=setN(S.c4,n);break;case'OPS':S.ops=setN(S.ops,n);break;case'COL':S.cols=setN(S.cols,n);break}}
-let PK=null,PBOX=null;
-function placePop(){if(!PK)return;const host=PBOX||$('prev');let el=host.querySelector(`[data-k="${PK.split(':').slice(0,2).join(':')}${PK.startsWith('L:')?':0':''}"]`)||host.querySelector(`[data-k="${PK}"]`);
-const pop=$('pop');if(!el){pop.hidden=true;return}const r=el.getBoundingClientRect(),w=pop.offsetWidth||340,h=pop.offsetHeight||150;
-let top=r.bottom+6;if(top+h>innerHeight-8)top=Math.max(8,r.top-h-6);pop.style.top=top+'px';pop.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left))+'px'}
-function openPop(k,box){if(CUR&&CUR.ro)return;PK=k;PBOX=box;const a=k.split(':'),line=a[0]==='L';
-const lab={L:'Line',SIG:'Signature line',C1:'Big line 1',C2:'Big line 2',C3:'Title line',C4:'Box field',OPS:'Operator line',COL:'Column'}[a[0]];
-$('popF').innerHTML=line?`<div class="pf">${['Left label','Middle mark','Right label'].map((t,j)=>`<div><label for="pi${j}">${t}</label><input id="pi${j}" data-pk="L:${a[1]}:${j}" value="${esc(getK('L:'+a[1]+':'+j))}"></div>`).join('')}</div>`
-:`<div class="pf one"><div><label for="pi0">${lab}</label><input id="pi0" data-pk="${esc(k)}" value="${esc(getK(k))}"></div></div>`;
-$('popA').innerHTML=(line?'<button type="button" data-pa="up" aria-label="Move line up">↑ Up</button><button type="button" data-pa="down" aria-label="Move line down">↓ Down</button><button type="button" data-pa="add">+ Line below</button><button type="button" data-pa="del">Delete line</button>':'')+'<button type="button" class="go" data-pa="ok" style="width:auto">Done</button>';
-$('pop').hidden=false;placePop();const f=line?$('pi'+(+a[2]||0)):$('pi0');f.focus();f.select()}
-const closePop=()=>{$('pop').hidden=true;PK=null};
-$('popF').addEventListener('input',e=>{const k=e.target.dataset.pk;if(!k)return;setK(k,e.target.value);drawLines();fill();render();refreshBook();placePop()});
-$('popF').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();closePop()}});
-$('popA').addEventListener('click',e=>{const act=e.target.dataset.pa;if(!act)return;if(act==='ok')return closePop();const i=+PK.split(':')[1];
-if(act==='up'&&i>0){[S.lines[i-1],S.lines[i]]=[S.lines[i],S.lines[i-1]];PK='L:'+(i-1)+':0'}
-if(act==='down'&&i<S.lines.length-1){[S.lines[i+1],S.lines[i]]=[S.lines[i],S.lines[i+1]];PK='L:'+(i+1)+':0'}
-if(act==='add'){S.lines.splice(i+1,0,['New line:','','']);PK='L:'+(i+1)+':0'}
-if(act==='del'){S.lines.splice(i,1);drawLines();render();refreshBook();return closePop()}
-drawLines();render();refreshBook();openPop(PK,PBOX)});
-function refreshBook(){if(!$('book').hidden)showPg()}
-const onPageClick=box=>e=>{const t=e.target.closest('[data-k]');if(!t||(CUR&&CUR.ro))return;e.preventDefault();e.stopPropagation();openPop(t.dataset.k,box)};
-$('prev').addEventListener('click',onPageClick(null),true);$('bkPage').addEventListener('click',onPageClick($('bkPage')),true);
-document.addEventListener('pointerdown',e=>{if(!$('pop').hidden&&!e.target.closest('#pop')&&!e.target.closest('[data-k]'))closePop()});
-addEventListener('resize',placePop);$('prev').addEventListener('scroll',placePop);addEventListener('scroll',placePop,true);
+/* stage: one big page */
+let PT='log';
+function types(){const r=R(),T=[['cover','Cover']];if(r.o0)T.push(['ops','Operators']);T.push(['log','Log page']);if((+S.step||1)>1)T.push(['fill',S.fill==='blank'?'Blank page':'Notes page']);if(r.v0)T.push(['review','Review']);if(r.x0)T.push(['oos','Out of service']);return T}
+function drawStage(){const T=types();if(!T.some(t=>t[0]===PT))PT='log';const r=R(),N=r.end,L=logs(),st=+S.step||1;
+$('pills').innerHTML=T.map(([k,l])=>`<button type="button" data-pt="${k}" aria-pressed="${k===PT}">${esc(l)}</button>`).join('');
+const fn={cover,ops:opsPage,log:p=>logPage(p,1),fill:fillPage,review:reviewPage,oos:oosPage}[PT];
+const[W,H]=dims();const p=svgP();p.rect(0,0,W,H,'#ffffff');PT==='cover'?fn(p):fn(bindP(p,0,N));
+$('prev').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(T.find(t=>t[0]===PT)[1])}">${p.o.join('')}</svg>`;
+$('cap').textContent={cover:'Cover · '+rng(...r.c),ops:`Operators · repeats ${r.o0}× · ${rng(...r.o)}`,log:st>1?`${L} log pages, every ${['','','other','3rd','4th'][st]} page · ${rng(...r.l)}`:`Log page · repeats ${r.n}× · ${rng(...r.l)}`,fill:`${r.n-L} pages between log pages`,review:`Supervisor review · ${rng(...r.v)}`,oos:`Out-of-service and tags · ${rng(...r.x)}`}[PT];
+$('tapt').hidden=!!(CUR&&CUR.ro);placeEd()}
+$('pills').addEventListener('click',e=>{const b=e.target.closest('[data-pt]');if(!b)return;closeEd();PT=b.dataset.pt;drawStage()});
+let sx=null,sy=null;$('stage').addEventListener('touchstart',e=>{if(EK)return;sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
+$('stage').addEventListener('touchend',e=>{if(sx===null)return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;sx=null;if(Math.abs(dx)<60||Math.abs(dx)<Math.abs(dy)*1.5)return;
+const T=types().map(t=>t[0]),i=T.indexOf(PT),n=i+(dx<0?1:-1);if(n<0||n>=T.length)return;closeEd();PT=T[n];drawStage()});
+/* type right on the page */
+let EK=null;
+function placeEd(){if(!EK)return;const inp=$('ovl').querySelector('input');if(!inp)return;const el=$('prev').querySelector(`rect[data-k="${EK}"]`)||$('prev').querySelector(`[data-k="${EK}"]`);
+if(!el){closeEd();return}const sr=$('stage').getBoundingClientRect(),r=el.getBoundingClientRect(),svg=$('prev').querySelector('svg'),sc=svg.getBoundingClientRect().width/dims()[0];
+const fs=+(el.dataset.fs||10)*sc;inp.style.fontSize=Math.max(14,fs)+'px';const h=Math.max(30,fs*1.6),w=Math.max(120,r.width+24);
+inp.style.left=Math.max(0,Math.min(sr.width-w,r.left-sr.left-6))+'px';inp.style.top=(r.top-sr.top+r.height/2-h/2)+'px';inp.style.width=w+'px';inp.style.height=h+'px'}
+function openEd(k){if(CUR&&CUR.ro)return;EK=k;$('ovl').innerHTML=`<input aria-label="Edit text on page" value="${esc(getK(k))}" autocomplete="off">`;
+const inp=$('ovl').querySelector('input');placeEd();inp.focus();inp.select();
+const line=k.startsWith('L:');$('lineDock').hidden=!line;
+inp.addEventListener('input',()=>{setK(EK,inp.value);drawLines();render()});
+inp.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();closeEd()}})}
+function closeEd(){EK=null;$('ovl').innerHTML='';$('lineDock').hidden=true}
+$('stage').addEventListener('click',e=>{if(e.target.closest('#ovl'))return;const t=e.target.closest('[data-k]');if(!t){closeEd();return}openEd(t.dataset.k)});
+$('lineDock').addEventListener('pointerdown',e=>e.preventDefault());
+$('lineDock').addEventListener('click',e=>{const a=e.target.closest('[data-la]');if(!a||!EK)return;const act=a.dataset.la,p=EK.split(':'),i=+p[1],j=p[2];
+if(act==='ok')return closeEd();
+if(act==='up'&&i>0){[S.lines[i-1],S.lines[i]]=[S.lines[i],S.lines[i-1]];EK=`L:${i-1}:${j}`}
+if(act==='down'&&i<S.lines.length-1){[S.lines[i+1],S.lines[i]]=[S.lines[i],S.lines[i+1]];EK=`L:${i+1}:${j}`}
+if(act==='add'){S.lines.splice(i+1,0,['New line:','','']);EK=`L:${i+1}:0`}
+if(act==='del'){S.lines.splice(i,1);drawLines();render();return closeEd()}
+drawLines();render();openEd(EK)});
+addEventListener('resize',placeEd);
 /* undo */
 let UNDO=[],LAST=null,NOUNDO=false;
-function track(){const j=JSON.stringify(S);if(LAST!==null&&j!==LAST&&!NOUNDO){UNDO.push(LAST);if(UNDO.length>60)UNDO.shift()}LAST=j;NOUNDO=false;$('undo').disabled=!UNDO.length}
-function resetUndo(){UNDO=[];LAST=JSON.stringify(S);$('undo').disabled=true}
-$('undo').addEventListener('click',()=>{if(!UNDO.length||(CUR&&CUR.ro))return;S=JSON.parse(UNDO.pop());fixCv();LAST=JSON.stringify(S);NOUNDO=true;fillCv();fill();render();$('undo').disabled=!UNDO.length});
+function track(){const j=JSON.stringify(S);if(LAST!==null&&j!==LAST&&!NOUNDO){UNDO.push(LAST);if(UNDO.length>60)UNDO.shift()}LAST=j;NOUNDO=false;$('undo2').disabled=$('undo').disabled=!UNDO.length}
+function resetUndo(){UNDO=[];LAST=JSON.stringify(S);$('undo2').disabled=$('undo').disabled=true}
+$('undo').addEventListener('click',()=>{if(!UNDO.length||(CUR&&CUR.ro))return;S=JSON.parse(UNDO.pop());fixCv();LAST=JSON.stringify(S);NOUNDO=true;fillCv();fill();render();$('undo2').disabled=$('undo').disabled=!UNDO.length});
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='z'&&!$('ed').hidden&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();$('undo').click()}});
 /* theme */
 const THEMES=['auto','light','dark'];let TH='auto';try{TH=localStorage.getItem('oplog-theme')||'auto'}catch(e){}
@@ -728,6 +765,7 @@ function withDefault(fn){const sS=S,sL=LOGO;S=structuredClone(DEF);fixCv();LOGO=
 $('how').innerHTML=withDefault(()=>[[cover,'1. Start a book and make the cover yours.'],[p=>logPage(p,1),'2. Set the lines you check on each round.'],[reviewPage,'3. Download the PDF and get it printed with a coil.']].map(([f,c])=>`<figure>${pageSvg(f)}<figcaption>${c}</figcaption></figure>`).join(''));
 $('example').addEventListener('click',()=>{if(!window.jspdf)return;const doc=withDefault(()=>{const sv=S.review;S.review=1;S.oos=1;S.pages=6;return buildDoc()});
 const u=URL.createObjectURL(doc.output('blob')),a=document.createElement('a');a.href=u;a.download='OpLog example log book.pdf';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)});
+$('ed').appendChild($('panel'));$('panel').hidden=false;$('panel').removeAttribute('role');
 acctUI();showLib();checkHash();
 (async()=>{for(let t=0;t<6&&!window.claude;t++)await new Promise(r=>setTimeout(r,500));
 try{dl=window.claude?await window.claude.use('downloads'):null}catch(e){dl=null}})();
