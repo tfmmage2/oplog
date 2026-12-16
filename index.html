@@ -385,6 +385,7 @@ footer{border-top:1px solid var(--line);padding:18px 16px;text-align:center;font
 <div><label for="sides">Printed on</label><select id="sides"><option value="one">One side of each sheet</option><option value="both">Both sides</option></select></div>
 </div>
 <div class="grid2" id="customBox" hidden><div><label for="cw">Width (inches)</label><input id="cw" type="number" min="3" max="17" step="0.1" inputmode="decimal"></div><div><label for="ch">Height (inches)</label><input id="ch" type="number" min="3" max="17" step="0.1" inputmode="decimal"></div></div>
+<div class="checks"><label><input type="checkbox" id="pnum"> Page numbers (the cover has none, Page 1 starts after it)</label></div>
 <div class="checks" id="cbBox"><label><input type="checkbox" id="coverBlank"> Blank page behind the cover</label></div>
 <p class="hint" id="total" style="margin-top:10px"></p>
 <div class="grid2"><button type="button" id="pv">Preview whole book</button><button type="button" id="findShop">Find a print shop</button></div>
@@ -400,7 +401,7 @@ footer{border-top:1px solid var(--line);padding:18px 16px;text-align:center;font
 {
 const DEF={size:'6x9.5',coverPages:1,step:1,fill:'lined',per:3,pages:122,opsPages:1,notes:3,sig:'Signature:',
 lines:[['Purpose:','',''],['Date:','','Time:'],['HWH:','@','OAT:'],['Glycol:','@',''],['CHW:','@',''],['System Pressure:','','']],
-svc:'OPERATIONS & MAINTENANCE\nFACILITY MANAGEMENT\nPOWER ENGINEERING',contact:'EMAIL@COMPANY.COM\n24/7: 000-000-0000\nCOMPANY.COM',autoDate:false,dateStart:'',binding:'coil',sides:'one',coverBlank:true,layout:'entries',cols:'Time\nHWH °C\nGlycol °C\nCHW °C\nPressure kPa\nOAT °C\nInitials',trows:24,review:0,oos:0,cw:6,ch:9,ops:'Title:\nName:\nABSA Number:',c1:'YOUR',c2:'COMPANY',c3:'Operator\nLog Book',c4:'Building:\nStart Date:\nEnd Date:',cv:null};
+svc:'OPERATIONS & MAINTENANCE\nFACILITY MANAGEMENT\nPOWER ENGINEERING',contact:'EMAIL@COMPANY.COM\n24/7: 000-000-0000\nCOMPANY.COM',pnum:true,autoDate:false,dateStart:'',binding:'coil',sides:'one',coverBlank:true,layout:'entries',cols:'Time\nHWH °C\nGlycol °C\nCHW °C\nPressure kPa\nOAT °C\nInitials',trows:24,review:0,oos:0,cw:6,ch:9,ops:'Title:\nName:\nABSA Number:',c1:'YOUR',c2:'COMPANY',c3:'Operator\nLog Book',c4:'Building:\nStart Date:\nEnd Date:',cv:null};
 const CVX={deco:'none',ac:'#f2a900',round:false,layout:'classic'};
 const LOOKS={'Black':{bg:'#000000',ink:'#ffffff',align:'left',tpos:'middle',k1:1,k2:1,kt:1,bw:2.25,italic:true,bar:true,box:true,lw:.5,boxc:'#ffffff',...CVX},'White':{bg:'#ffffff',ink:'#111111',align:'left',tpos:'middle',k1:1,k2:1,kt:1,bw:2.25,italic:true,bar:true,box:true,lw:.5,boxc:'#ffffff'},'Navy':{bg:'#13294b',ink:'#ffffff',align:'center',tpos:'under',k1:.9,k2:.9,kt:1,bw:1.5,italic:false,bar:true,box:true,lw:.5,boxc:'#ffffff'},'Plain':{bg:'#ffffff',ink:'#111111',align:'center',tpos:'under',k1:.8,k2:.8,kt:1.2,bw:0,italic:false,bar:false,box:true,lw:.5,boxc:'#ffffff'},
 'Safety stripe':{bg:'#1c1c1c',ink:'#ffffff',align:'left',tpos:'middle',k1:1,k2:1,kt:1,bw:0,italic:true,bar:true,box:true,lw:.5,boxc:'#ffffff',deco:'diagonal',ac:'#f2a900',round:false},
@@ -464,8 +465,8 @@ if(foot)p.text(foot,side+2,H*.945,10*s,{b:1})}
 const colList=()=>String(S.cols||'').split('\n').map(t=>t.trim()).filter(Boolean).slice(0,14);
 
 function dayStr(i){if(!S.autoDate||!S.dateStart)return'';const m=String(S.dateStart).match(/^(\d{4})-(\d{2})-(\d{2})$/);if(!m)return'';const d=new Date(+m[1],+m[2]-1,+m[3]+i);return d.toLocaleDateString('en-CA',{weekday:'short',month:'short',day:'numeric',year:'numeric'})}
-function logPage(p,n){if(S.layout==='table'){const[W,H]=dims();const s=W/432;const ds=dayStr(n-1);tablePage(p,'Date:'+(ds?'  '+ds:''),colList(),Math.max(4,Math.min(40,+S.trows||24)),'Reviewed by:',1);p.text('Page '+n,W-W*.0625-4,H*.07,7.5*s,{align:'right',color:'#555555'});return}const[W,H]=dims();const E=entryRows(),per=+S.per;const rows=per*E.length+(per-1);const g=geo(W,H,rows);
-ruled(p,g,rows);p.text('Page '+n,g.W-g.side-4,H*.045,7.5*W/432,{align:'right',color:'#555555'});
+function logPage(p,n){if(S.layout==='table'){const[W,H]=dims();const s=W/432;const ds=dayStr(n-1);tablePage(p,'Date:'+(ds?'  '+ds:''),colList(),Math.max(4,Math.min(40,+S.trows||24)),'Reviewed by:',1);return}const[W,H]=dims();const E=entryRows(),per=+S.per;const rows=per*E.length+(per-1);const g=geo(W,H,rows);
+ruled(p,g,rows);
 let i=0;for(let d=0;d<per;d++){const ds=dayStr((n-1)*per+d);for(const r of E)rowText(p,g,i++,ds&&r.li!=null&&/^\s*date/i.test(r.l||'')?{...r,dv:ds}:r);i++}}
 
 function opsPage(p){const[W,H]=dims();const f=S.ops.split('\n').map(s=>s.trim()).filter(Boolean);
@@ -478,14 +479,16 @@ ruled(p,g,rows);p.text('Notes',g.tl,H*.052,15*W/432,{b:1})}
 const logs=()=>Math.ceil(+S.pages/(+S.step||1));
 const reviewPage=p=>tablePage(p,'Supervisor review',['Date','Pages reviewed','Reviewed by','Signature'],22);
 const oosPage=p=>tablePage(p,'Out-of-service equipment and tags',['Date','Equipment','Reason','Tag #','Returned','Initials'],22);
-function pageList(){const L=[];for(let i=0;i<+S.coverPages;i++)L.push({f:cover,cap:'Cover'});
-for(let i=0;i<+S.opsPages;i++)L.push({f:opsPage,cap:'Operators'});
-for(let i=0,k=0;i<+S.pages;i++){if(i%(+S.step||1)===0){const n=++k;L.push({f:p=>logPage(p,n),cap:'Log page '+n})}else L.push({f:fillPage,cap:S.fill==='blank'?'Blank page':'Notes'})}
-for(let i=0;i<+S.review;i++)L.push({f:reviewPage,cap:'Supervisor review'});
-for(let i=0;i<+S.oos;i++)L.push({f:oosPage,cap:'Out-of-service and tags'});
+function pageList(){const L=[];for(let i=0;i<+S.coverPages;i++)L.push({f:cover,cap:'Cover',kind:'cover'});
+for(let i=0;i<+S.opsPages;i++)L.push({f:opsPage,cap:'Operators',kind:'ops'});
+for(let i=0,k=0;i<+S.pages;i++){if(i%(+S.step||1)===0){const n=++k;L.push({f:p=>logPage(p,n),cap:'Log page '+n,kind:'log'})}else L.push({f:fillPage,cap:S.fill==='blank'?'Blank page':'Notes',kind:'fill'})}
+for(let i=0;i<+S.review;i++)L.push({f:reviewPage,cap:'Supervisor review',kind:'review'});
+for(let i=0;i<+S.oos;i++)L.push({f:oosPage,cap:'Out-of-service and tags',kind:'oos'});
 const two=S.sides==='both';if(two&&S.coverBlank)L.splice(+S.coverPages||1,0,{f:()=>{},cap:'Blank (back of cover)',blank:1});
 const pad=S.binding==='saddle'?4:two?2:1;while(L.length%pad)L.push({f:()=>{},cap:'Blank',blank:1});
-return L.map((pg,i)=>pg.f===cover||pg.blank?pg:{...pg,f:p=>pg.f(bindP(p,i,L.length))})}
+const first=L.findIndex(x=>x.kind!=='cover'&&!x.blank);
+return L.map((pg,i)=>{if(pg.f===cover||pg.blank)return pg;const num=first<0?0:i-first+1;return{...pg,num,cap:pg.cap+(S.pnum!==false&&num>0?' · numbered '+num:''),f:p=>{const bp=bindP(p,i,L.length);pg.f(bp);if(S.pnum!==false&&num>0)pageNum(bp,num,i)}}})}
+function pageNum(p,num,i){const[W,H]=dims(),s=W/432,back=S.sides==='both'&&i%2===1,side=W*.0625;p.text('Page '+num,back?side+4:W-side-4,H*.045,7.5*s,{align:back?undefined:'right',color:'#555555'})}
 const BIND={coil:'Coil / spiral',hole:'3-hole punch',perfect:'Glued spine',saddle:'Stapled booklet',none:'No binding'};
 function gutter(n){return 72*({coil:.2,hole:.4,saddle:.05,none:0}[S.binding]??(n<=150?.1:n<=300?.2:n<=500?.3:.4))}
 function bindP(p,i,n){const[W]=dims();const g=gutter(n);if(!g)return p;const left=S.sides!=='both'||i%2===0,k=(W-g)/W,o=left?g:0,X=x=>o+x*k;
@@ -594,8 +597,9 @@ $('lines').addEventListener('click',e=>{const d=e.target.dataset.del;if(d==null)
 $('resetPos').addEventListener('click',()=>{S.lines.forEach(l=>{l.length=Math.min(l.length,6)});render()});
 $('addLine').addEventListener('click',()=>{S.lines.push(['New line:','','']);drawLines();render()});
 const fields=['notes','sig','size','per','step','fill','ops','c1','c2','c3','c4','layout','cols','trows','cw','ch','review','oos','binding','sides','pages','opsPages','svc','contact','dateStart'];
-function fill(){fields.forEach(f=>$(f).value=S[f]??'');$('coverBlank').checked=!!S.coverBlank;$('autoDate').checked=!!S.autoDate;drawLines()}
+function fill(){fields.forEach(f=>$(f).value=S[f]??'');$('coverBlank').checked=!!S.coverBlank;$('autoDate').checked=!!S.autoDate;$('pnum').checked=S.pnum!==false;drawLines()}
 $('coverBlank').addEventListener('change',()=>{S.coverBlank=$('coverBlank').checked;render()});
+$('pnum').addEventListener('change',()=>{S.pnum=$('pnum').checked;render()});
 $('autoDate').addEventListener('change',()=>{S.autoDate=$('autoDate').checked;if(S.autoDate&&!S.dateStart){const t=new Date();S.dateStart=`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`;$('dateStart').value=S.dateStart}render()});
 fields.forEach(f=>$(f).addEventListener('input',()=>{let v=$(f).value;if(['per','step','pages'].includes(f))v=Math.max(1,Math.min(600,parseInt(v)||0));if(f==='opsPages')v=Math.max(0,Math.min(5,parseInt(v)||0));if(['notes','trows','review','oos'].includes(f))v=Math.max(0,parseInt(v)||0);if(['cw','ch'].includes(f))v=parseFloat(v)||0;S[f]=v;render()}));
 $('reset').addEventListener('click',()=>{const keep=S.cv;S=structuredClone(DEF);S.cv=keep;fixCv();fillCv();fill();render()});
@@ -785,8 +789,8 @@ let PT='log';
 function types(){const r=R(),T=[['cover','Cover']];if(r.o0)T.push(['ops','Operators']);T.push(['log','Log page']);if((+S.step||1)>1)T.push(['fill',S.fill==='blank'?'Blank page':'Notes page']);if(r.v0)T.push(['review','Review']);if(r.x0)T.push(['oos','Out of service']);return T}
 function drawStage(){const T=types();if(!T.some(t=>t[0]===PT))PT='log';const r=R(),N=r.end,L=logs(),st=+S.step||1;
 $('pills').innerHTML=T.map(([k,l])=>`<button type="button" data-pt="${k}" aria-pressed="${k===PT}">${esc(l)}</button>`).join('');
-const fn={cover,ops:opsPage,log:p=>logPage(p,1),fill:fillPage,review:reviewPage,oos:oosPage}[PT];
-const[W,H]=dims();const p=svgP();p.rect(0,0,W,H,'#ffffff');PT==='cover'?fn(p):fn(bindP(p,0,N));
+const fn0={cover,ops:opsPage,log:p=>logPage(p,1),fill:fillPage,review:reviewPage,oos:oosPage}[PT],pgk=pageList().find(x=>x.kind===PT),fn=pgk&&PT!=='cover'?pgk.f:fn0;
+const[W,H]=dims();const p=svgP();p.rect(0,0,W,H,'#ffffff');PT==='cover'||!pgk?(PT==='cover'?fn(p):fn(bindP(p,0,N))):fn(p);
 $('prev').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(T.find(t=>t[0]===PT)[1])}">${p.o.join('')}</svg>`;
 $('cap').textContent={cover:'Cover · '+rng(...r.c),ops:`Operators · repeats ${r.o0}× · ${rng(...r.o)}`,log:st>1?`${L} log pages, every ${['','','other','3rd','4th'][st]} page · ${rng(...r.l)}`:`Log page · repeats ${r.n}× · ${rng(...r.l)}`,fill:`${r.n-L} pages between log pages`,review:`Supervisor review · ${rng(...r.v)}`,oos:`Out-of-service and tags · ${rng(...r.x)}`}[PT];
 $('tapt').hidden=!!(CUR&&CUR.ro);placeEd()}
