@@ -467,7 +467,9 @@ const T=String(S.c3||'').split('\n');let ty=top+bh+46*s*C.kt;
 T.forEach((t,j)=>{const z0=(j?20:29)*s*C.kt,w=p.width(t,z0),z=w>W*.84?z0*W*.84/w:z0;p.text(t,cx,ty,z,{b:1,color:A,align:'center',k:'C3:'+j});ty+=z*1.15});
 const f=C.box?nz(S.c4):[];if(!f.length)return;const x=43.5*s,fb=(30+f.length*13.5+(f.length-1)*12)*s,by=H-43.5*s-fb;p.rect(x,by,W-2*x,fb,C.boxc||'#ffffff','#333333',.75*s);
 f.forEach((t,j)=>{const yy=by+15*s+(j+1)*13.5*s+j*12*s-2*s,fs=10.5*s;p.text(t,x+16.5*s,yy,fs,{b:1,k:'C4:'+j});const tw=p.width(t,fs)+6*s;p.line(x+16.5*s+tw,yy+1.5*s,W-x-16.5*s,yy+1.5*s,'#333333',1.1*s)})}
-function cover(p){if(S.cv&&S.cv.layout==='label')return labelCover(p);const[W,H]=dims();const s=W/432,C=S.cv,ink=C.ink,cen=C.align==='center';
+function mark(p){const[W,H]=dims(),s=W/432;p.text('OpLog',30*s,H-28*s,7.5*s,{b:1,color:'#8c8c8c'})}
+function cover(p){if(S.cv&&S.cv.layout==='label'){labelCover(p);return mark(p)}coverMain(p);mark(p)}
+function coverMain(p){const[W,H]=dims();const s=W/432,C=S.cv,ink=C.ink,cen=C.align==='center';
 p.rect(0,0,W,H,C.bg);const A=C.ac||'#f2a900',rr=C.round?14*s:0;
 if(C.deco==='stripe')p.rect(0,0,22*s,H,A);
 if(C.deco==='corner')p.poly([[W*.5,0],[W,0],[W,H*.32]],A);
