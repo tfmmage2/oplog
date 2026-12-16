@@ -505,7 +505,7 @@ const div1=y+10*s;y=div1+8*s;
 svc.forEach((t,j)=>{const z=fitL(t,8*s,1.8*s);y+=z*1.55;lines.push([t,y,z,1.8*s,0,'SVC:'+j])});
 const div2=y+12*s;y=div2+6*s;
 con.forEach((t,j)=>{const z=fitL(t,6.6*s,1.4*s);y+=z*1.75;lines.push([t,y,z,1.4*s,0,'CON:'+j])});
-const bh=y+14*s-top;p.rect(bx,top,bw,bh,'#141414','#2a2a2a',.75*s);
+const bh=y+14*s-top;
 p.line(bx+12*s,div1,bx+bw-12*s,div1,'#bdbdbd',.6*s);if(svc.join('').trim()||con.join('').trim())p.line(bx+12*s,div2,bx+bw-12*s,div2,'#bdbdbd',.6*s);
 lines.forEach(([t,yy,z,ls,b,k])=>p.text(t,cx,yy,z,{color:ink,align:'center',ls,b,k}));
 const T=String(S.c3||'').split('\n');let ty=top+bh+46*s*C.kt;
