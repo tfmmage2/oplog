@@ -253,7 +253,9 @@ footer{border-top:1px solid var(--line);padding:18px 16px;text-align:center;font
 <div class="pb">
 <div class="sec" data-s="style" id="sec-style"><h2 class="sech">Cover style</h2>
 <div class="presets" id="presets"></div>
-<div class="f"><label for="cv-deco">Design</label><select id="cv-deco" data-cv="deco"><option value="none">Plain</option><option value="stripe">Side stripe</option><option value="band">Band behind title</option><option value="corner">Corner triangle</option><option value="diagonal">Diagonal stripe</option><option value="bars">Top and bottom bars</option><option value="double">Double border</option></select></div>
+<div class="f"><label for="cv-layout">Cover layout</label><select id="cv-layout" data-cv="layout"><option value="classic">Big text, top left</option><option value="label">Label box with title below</option></select></div>
+<div class="f" id="decoBox"><label for="cv-deco">Design</label><select id="cv-deco" data-cv="deco"><option value="none">Plain</option><option value="stripe">Side stripe</option><option value="band">Band behind title</option><option value="corner">Corner triangle</option><option value="diagonal">Diagonal stripe</option><option value="bars">Top and bottom bars</option><option value="double">Double border</option></select></div>
+<div id="labelBox" class="f"><label for="svc">Label lines in the middle (one per line)</label><textarea id="svc" rows="3"></textarea><label for="contact" style="margin-top:10px">Contact lines (one per line)</label><textarea id="contact" rows="3"></textarea></div>
 <div class="sw" data-key="bg"></div>
 <details class="more"><summary>Text and accent colours</summary>
 <div class="sw" data-key="ink"></div>
@@ -353,11 +355,12 @@ footer{border-top:1px solid var(--line);padding:18px 16px;text-align:center;font
 {
 const DEF={size:'6x9.5',coverPages:1,step:1,fill:'lined',per:3,pages:122,opsPages:1,notes:3,sig:'Signature:',
 lines:[['Purpose:','',''],['Date:','','Time:'],['HWH:','@','OAT:'],['Glycol:','@',''],['CHW:','@',''],['System Pressure:','','']],
-binding:'coil',sides:'one',coverBlank:true,layout:'entries',cols:'Time\nHWH °C\nGlycol °C\nCHW °C\nPressure kPa\nOAT °C\nInitials',trows:24,review:0,oos:0,cw:6,ch:9,ops:'Title:\nName:\nABSA Number:',c1:'YOUR',c2:'COMPANY',c3:'Operator\nLog Book',c4:'Building:\nStart Date:\nEnd Date:',cv:null};
-const CVX={deco:'none',ac:'#f2a900',round:false};
+svc:'OPERATIONS & MAINTENANCE\nFACILITY MANAGEMENT\nPOWER ENGINEERING',contact:'EMAIL@COMPANY.COM\n24/7: 000-000-0000\nCOMPANY.COM',binding:'coil',sides:'one',coverBlank:true,layout:'entries',cols:'Time\nHWH °C\nGlycol °C\nCHW °C\nPressure kPa\nOAT °C\nInitials',trows:24,review:0,oos:0,cw:6,ch:9,ops:'Title:\nName:\nABSA Number:',c1:'YOUR',c2:'COMPANY',c3:'Operator\nLog Book',c4:'Building:\nStart Date:\nEnd Date:',cv:null};
+const CVX={deco:'none',ac:'#f2a900',round:false,layout:'classic'};
 const LOOKS={'Black':{bg:'#000000',ink:'#ffffff',align:'left',tpos:'middle',k1:1,k2:1,kt:1,bw:2.25,italic:true,bar:true,box:true,lw:.5,boxc:'#ffffff',...CVX},'White':{bg:'#ffffff',ink:'#111111',align:'left',tpos:'middle',k1:1,k2:1,kt:1,bw:2.25,italic:true,bar:true,box:true,lw:.5,boxc:'#ffffff'},'Navy':{bg:'#13294b',ink:'#ffffff',align:'center',tpos:'under',k1:.9,k2:.9,kt:1,bw:1.5,italic:false,bar:true,box:true,lw:.5,boxc:'#ffffff'},'Plain':{bg:'#ffffff',ink:'#111111',align:'center',tpos:'under',k1:.8,k2:.8,kt:1.2,bw:0,italic:false,bar:false,box:true,lw:.5,boxc:'#ffffff'},
 'Safety stripe':{bg:'#1c1c1c',ink:'#ffffff',align:'left',tpos:'middle',k1:1,k2:1,kt:1,bw:0,italic:true,bar:true,box:true,lw:.5,boxc:'#ffffff',deco:'diagonal',ac:'#f2a900',round:false},
 'Steel blue':{bg:'#1f3a5f',ink:'#ffffff',align:'left',tpos:'middle',k1:1,k2:1,kt:1,bw:1.5,italic:false,bar:true,box:true,lw:.5,boxc:'#ffffff',deco:'stripe',ac:'#e07a1f',round:true},
+'Label and gold title':{bg:'#0d0d0d',ink:'#f2f2f2',align:'center',tpos:'middle',k1:1,k2:1,kt:1,bw:0,italic:false,bar:false,box:false,lw:.5,boxc:'#ffffff',deco:'none',ac:'#c9a23a',round:false,layout:'label'},
 'Red band':{bg:'#ffffff',ink:'#111111',align:'center',tpos:'middle',k1:.9,k2:.9,kt:1.1,bw:0,italic:false,bar:true,box:true,lw:.5,boxc:'#ffffff',deco:'band',ac:'#c8102e',round:false}};
 const L=(lines,notes=3)=>({lines,notes});
 const PRESETS={
@@ -445,7 +448,26 @@ return{line:(a,b,c,d,col,w)=>p.line(X(a),b,X(c),d,col,w),rect:(x,y,w,h,f,st,lw,r
 poly:(pts,f)=>p.poly(pts.map(q=>[X(q[0]),q[1]]),f),img:(d,x,y,w,h)=>p.img(d,X(x),y,w*k,h),width:(t,fs)=>p.width(t,fs)/k,hit:p.hit&&((x,y,w,h,kk,fs)=>p.hit(X(x),y,w*k,h,kk,fs))}}
 function pageSvg(fn){const[W,H]=dims();const p=svgP();p.rect(0,0,W,H,'#ffffff');fn(p);return`<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${p.o.join('')}</svg>`}
 function buildDoc(){const[W,H]=dims();const doc=new jspdf.jsPDF({unit:'pt',format:[W,H]});const p=pdfP(doc);pageList().forEach((pg,i)=>{if(i)doc.addPage([W,H]);pg.f(p)});return doc}
-function cover(p){const[W,H]=dims();const s=W/432,C=S.cv,ink=C.ink,cen=C.align==='center';
+function labelCover(p){const[W,H]=dims();const s=W/432,C=S.cv,ink=C.ink,A=C.ac||'#c9a23a',cx=W/2;
+p.rect(0,0,W,H,C.bg);if(+C.bw>0)p.rect(18*s,18*s,W-36*s,H-36*s,null,ink,C.bw*s,C.round?14*s:0);
+const svc=String(S.svc||'').split('\n'),con=String(S.contact||'').split('\n'),bw=W*.5,bx=cx-bw/2,top=H*.055;
+let y=top+22*s;const lines=[];const mw=bw-24*s;
+const fitL=(t,z,ls)=>{const w=p.width(t,z)+Math.max(0,String(t).length-1)*ls;return w>mw?z*mw/w:z};
+if(LOGO){const lw=bw*.8,lh=lw/LOGO.ar;p.img(LOGO.d,cx-lw/2,y,lw,lh);y+=lh+12*s}
+else if(S.c1){const z=fitL(S.c1,44*s*C.k1,7*s);y+=z*.8;lines.push([S.c1,y,z,7*s*z/(44*s),0,'C1']);y+=z*.25}
+if(S.c2){const z=fitL(S.c2,10*s*C.k2,3.2*s);y+=z+4*s;lines.push([S.c2,y,z,3.2*s,0,'C2']);y+=z*.4}
+const div1=y+10*s;y=div1+8*s;
+svc.forEach((t,j)=>{const z=fitL(t,8*s,1.8*s);y+=z*1.55;lines.push([t,y,z,1.8*s,0,'SVC:'+j])});
+const div2=y+12*s;y=div2+6*s;
+con.forEach((t,j)=>{const z=fitL(t,6.6*s,1.4*s);y+=z*1.75;lines.push([t,y,z,1.4*s,0,'CON:'+j])});
+const bh=y+14*s-top;p.rect(bx,top,bw,bh,'#141414','#2a2a2a',.75*s);
+p.line(bx+12*s,div1,bx+bw-12*s,div1,'#bdbdbd',.6*s);if(svc.join('').trim()||con.join('').trim())p.line(bx+12*s,div2,bx+bw-12*s,div2,'#bdbdbd',.6*s);
+lines.forEach(([t,yy,z,ls,b,k])=>p.text(t,cx,yy,z,{color:ink,align:'center',ls,b,k}));
+const T=String(S.c3||'').split('\n');let ty=top+bh+46*s*C.kt;
+T.forEach((t,j)=>{const z0=(j?20:29)*s*C.kt,w=p.width(t,z0),z=w>W*.84?z0*W*.84/w:z0;p.text(t,cx,ty,z,{b:1,color:A,align:'center',k:'C3:'+j});ty+=z*1.15});
+const f=C.box?nz(S.c4):[];if(!f.length)return;const x=43.5*s,fb=(30+f.length*13.5+(f.length-1)*12)*s,by=H-43.5*s-fb;p.rect(x,by,W-2*x,fb,C.boxc||'#ffffff','#333333',.75*s);
+f.forEach((t,j)=>{const yy=by+15*s+(j+1)*13.5*s+j*12*s-2*s,fs=10.5*s;p.text(t,x+16.5*s,yy,fs,{b:1,k:'C4:'+j});const tw=p.width(t,fs)+6*s;p.line(x+16.5*s+tw,yy+1.5*s,W-x-16.5*s,yy+1.5*s,'#333333',1.1*s)})}
+function cover(p){if(S.cv&&S.cv.layout==='label')return labelCover(p);const[W,H]=dims();const s=W/432,C=S.cv,ink=C.ink,cen=C.align==='center';
 p.rect(0,0,W,H,C.bg);const A=C.ac||'#f2a900',rr=C.round?14*s:0;
 if(C.deco==='stripe')p.rect(0,0,22*s,H,A);
 if(C.deco==='corner')p.poly([[W*.5,0],[W,0],[W,H*.32]],A);
@@ -474,7 +496,7 @@ function svgP(){const o=[];return{o,
 line:(a,b,c,d,col,w)=>o.push(`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="${col}" stroke-width="${w}"/>`),
 rect:(x,y,w,h,f,st,lw,rx)=>o.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}"${rx?` rx="${rx}"`:''} fill="${f||'none'}"${st?` stroke="${st}" stroke-width="${lw}"`:''}/>`),
 poly:(pts,f)=>o.push(`<polygon points="${pts.map(q=>q.join(',')).join(' ')}" fill="${f}"/>`),
-text:(t,x,y,fs,op={})=>{if(op.k){const w=String(t).length*fs*.6,x0=op.align==='right'?x-w:op.align==='center'?x-w/2:x;o.push(`<rect class="hk" data-fs="${fs}" data-k="${esc(op.k)}" x="${x0-2}" y="${y-fs}" width="${w+4}" height="${fs*1.35}" fill="transparent"/>`)}o.push(`<text${op.k?` data-k="${esc(op.k)}"`:''} x="${x}" y="${y}" font-size="${fs}" font-family="Helvetica,Arial,sans-serif" font-weight="${op.b?700:400}"${op.i?' font-style="italic"':''} fill="${op.color||'#111111'}"${op.align==='right'?' text-anchor="end"':op.align==='center'?' text-anchor="middle"':''}>${esc(t)}</text>`)},
+text:(t,x,y,fs,op={})=>{if(op.k){const w=String(t).length*(fs*.6+(op.ls||0)),x0=op.align==='right'?x-w:op.align==='center'?x-w/2:x;o.push(`<rect class="hk" data-fs="${fs}" data-k="${esc(op.k)}" x="${x0-2}" y="${y-fs}" width="${w+4}" height="${fs*1.35}" fill="transparent"/>`)}o.push(`<text${op.k?` data-k="${esc(op.k)}"`:''} x="${x}" y="${y}" font-size="${fs}" font-family="Helvetica,Arial,sans-serif" font-weight="${op.b?700:400}"${op.i?' font-style="italic"':''} fill="${op.color||'#111111'}"${op.ls?` letter-spacing="${op.ls}"`:''}${op.align==='right'?' text-anchor="end"':op.align==='center'?' text-anchor="middle"':''}>${esc(t)}</text>`)},
 hit:(x,y,w,h,k,fs)=>o.push(`<rect class="hk" data-fs="${fs||10}" data-k="${esc(k)}" x="${x}" y="${y}" width="${w}" height="${h}" fill="transparent"/>`),
 width:(t,fs)=>String(t||'').length*fs*.6,
 img:(d,x,y,w,h)=>o.push(`<image href="${d}" x="${x}" y="${y}" width="${w}" height="${h}"/>`)}}
@@ -486,7 +508,7 @@ function pdfP(doc){const set=(op={})=>{doc.setFont('helvetica',op.b&&op.i?'boldi
 line:(a,b,c,d,col,w)=>{doc.setDrawColor(col);doc.setLineWidth(w);doc.line(a,b,c,d)},
 rect:(x,y,w,h,f,st,lw,rx)=>{if(f){doc.setFillColor(f);rx?doc.roundedRect(x,y,w,h,rx,rx,'F'):doc.rect(x,y,w,h,'F')}if(st){doc.setDrawColor(st);doc.setLineWidth(lw);rx?doc.roundedRect(x,y,w,h,rx,rx,'S'):doc.rect(x,y,w,h,'S')}},
 poly:(pts,f)=>{doc.setFillColor(f);const d=pts.slice(1).map((q,i)=>[q[0]-pts[i][0],q[1]-pts[i][1]]);doc.lines(d,pts[0][0],pts[0][1],[1,1],'F',true)},
-text:(t,x,y,fs,op={})=>{if(!t)return;set(op);doc.setFontSize(fs);doc.setTextColor(op.color||'#111111');doc.text(String(t),x,y,op.align?{align:op.align}:undefined)},
+text:(t,x,y,fs,op={})=>{if(!t)return;set(op);doc.setFontSize(fs);doc.setTextColor(op.color||'#111111');if(op.ls){const n=String(t).length,w=doc.getTextWidth(String(t))+op.ls*(n-1),x0=op.align==='center'?x-w/2:op.align==='right'?x-w:x;doc.text(String(t),x0,y,{charSpace:op.ls});return}doc.text(String(t),x,y,op.align?{align:op.align}:undefined)},
 width:(t,fs)=>{doc.setFont('helvetica','bold');doc.setFontSize(fs);return doc.getTextWidth(String(t||''))},
 img:(d,x,y,w,h)=>doc.addImage(d,'PNG',x,y,w,h)}}
 
@@ -495,7 +517,7 @@ function R(){const c=+S.coverPages,o=+S.opsPages,n=+S.pages,v=+S.review||0,x=+S.
 function render(){const r=R(),tbl=S.layout==='table',per=tbl?1:+S.per,st=+S.step||1,L=logs(),days=L*per,total=r.end;
 drawStage();
 $('iBack').innerHTML=(r.v0||r.x0)?[r.v0?`Supervisor review on <b>${rng(...r.v)}</b>`:'',r.x0?`Out-of-service and tags on <b>${rng(...r.x)}</b>`:''].filter(Boolean).join('.<br>')+'.':'No back pages right now. Add some below.';
-$('tableBox').hidden=!tbl;$('entryBox').hidden=tbl;$('perBox').hidden=tbl;$('notesBox').hidden=tbl;$('customBox').hidden=S.size!=='custom';
+$('labelBox').hidden=S.cv.layout!=='label';$('decoBox').hidden=S.cv.layout==='label';$('tableBox').hidden=!tbl;$('entryBox').hidden=tbl;$('perBox').hidden=tbl;$('notesBox').hidden=tbl;$('customBox').hidden=S.size!=='custom';
 $('iCover').innerHTML=`On <b>${rng(...r.c)}</b>.`;
 $('iOps').innerHTML=r.o0>0?`Repeats <b>${r.o0}×</b>, on <b>${rng(...r.o)}</b>.`:'No Operators page right now. Set Operators pages to 1 to add one.';
 $('iLog').innerHTML=(st>1?`<b>${L} log pages</b> on ${['','','every other page','every 3rd page','every 4th page'][st]} of <b>${rng(...r.l)}</b>, with ${r.n-L} ${S.fill==='blank'?'blank':'notes'} pages between.<br>`:`Repeats <b>${r.n}×</b>, on <b>${rng(...r.l)}</b>.<br>`)+(tbl?`One day per page: ${days} days, about ${(days/365).toFixed(1)} years.`:`${days} days of entries, about ${(days/365).toFixed(1)} years.`);
@@ -520,7 +542,7 @@ function drawLines(){$('lines').innerHTML=S.lines.map((l,i)=>`<div class="row3" 
 $('lines').addEventListener('input',e=>{const t=e.target;if(t.dataset.i==null)return;S.lines[+t.dataset.i][+t.dataset.k]=t.value;render()});
 $('lines').addEventListener('click',e=>{const d=e.target.dataset.del;if(d==null)return;S.lines.splice(+d,1);drawLines();render()});
 $('addLine').addEventListener('click',()=>{S.lines.push(['New line:','','']);drawLines();render()});
-const fields=['notes','sig','size','per','step','fill','ops','c1','c2','c3','c4','layout','cols','trows','cw','ch','review','oos','binding','sides','pages','opsPages'];
+const fields=['notes','sig','size','per','step','fill','ops','c1','c2','c3','c4','layout','cols','trows','cw','ch','review','oos','binding','sides','pages','opsPages','svc','contact'];
 function fill(){fields.forEach(f=>$(f).value=S[f]);$('coverBlank').checked=!!S.coverBlank;drawLines()}
 $('coverBlank').addEventListener('change',()=>{S.coverBlank=$('coverBlank').checked;render()});
 fields.forEach(f=>$(f).addEventListener('input',()=>{let v=$(f).value;if(['per','step','pages'].includes(f))v=Math.max(1,Math.min(600,parseInt(v)||0));if(f==='opsPages')v=Math.max(0,Math.min(5,parseInt(v)||0));if(['notes','trows','review','oos'].includes(f))v=Math.max(0,parseInt(v)||0);if(['cw','ch'].includes(f))v=parseFloat(v)||0;S[f]=v;render()}));
@@ -562,7 +584,7 @@ document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset
 document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.swc)drawSw()});
 function fillCv(){drawSw();document.querySelectorAll('[data-cv]').forEach(el=>{const v=S.cv[el.dataset.cv];if(el.type==='checkbox')el.checked=!!v;else el.value=v})}
 $('presets').innerHTML=Object.entries(LOOKS).map(([n,l])=>`<button type="button" data-look="${esc(n)}"><i style="background:${l.bg}"></i>${esc(n)}</button>`).join('');
-$('presets').addEventListener('click',e=>{const b=e.target.closest('[data-look]');if(!b)return;S.cv=structuredClone(LOOKS[b.dataset.look]);fillCv();render()});
+$('presets').addEventListener('click',e=>{const b=e.target.closest('[data-look]');if(!b)return;S.cv=structuredClone(LOOKS[b.dataset.look]);if(S.cv.layout==='label'&&S.c3===DEF.c3)S.c3='ENGINEERS LOG BOOK\nOPERATION & MAINTENANCE';fillCv();render()});
 document.querySelectorAll('[data-cv]').forEach(el=>el.addEventListener('input',()=>{const k=el.dataset.cv;S.cv[k]=el.type==='checkbox'?el.checked:el.type==='range'?parseFloat(el.value):el.value;render()}));
 $('logo').addEventListener('change',()=>{const f=$('logo').files[0];if(!f)return;const im=new Image();im.onload=()=>{const m=700/Math.max(im.width,im.height),k=Math.min(1,m);
 const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
@@ -700,10 +722,10 @@ try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&
 /* on-page editing */
 const nz=t=>String(t||'').split('\n').map(x=>x.trim()).filter(Boolean);
 function getK(k){const a=k.split(':');switch(a[0]){case'L':return(S.lines[+a[1]]||[])[+a[2]]||'';case'SIG':return S.sig;case'C1':return S.c1;case'C2':return S.c2;
-case'C3':return S.c3.split('\n')[+a[1]]||'';case'C4':return nz(S.c4)[+a[1]]||'';case'OPS':return nz(S.ops)[+a[1]]||'';case'COL':return colList()[+a[1]]||''}return''}
+case'C3':return S.c3.split('\n')[+a[1]]||'';case'C4':return nz(S.c4)[+a[1]]||'';case'OPS':return nz(S.ops)[+a[1]]||'';case'COL':return colList()[+a[1]]||'';case'SVC':return String(S.svc||'').split('\n')[+a[1]]||'';case'CON':return String(S.contact||'').split('\n')[+a[1]]||''}return''}
 function setK(k,v){const a=k.split(':'),n=+a[1];const setN=(str,i)=>{const L=nz(str);L[i]=v;return L.join('\n')};
 switch(a[0]){case'L':S.lines[n][+a[2]]=v;break;case'SIG':S.sig=v;break;case'C1':S.c1=v;break;case'C2':S.c2=v;break;
-case'C3':{const L=S.c3.split('\n');L[n]=v;S.c3=L.join('\n');break}case'C4':S.c4=setN(S.c4,n);break;case'OPS':S.ops=setN(S.ops,n);break;case'COL':S.cols=setN(S.cols,n);break}}
+case'C3':{const L=S.c3.split('\n');L[n]=v;S.c3=L.join('\n');break}case'C4':S.c4=setN(S.c4,n);break;case'OPS':S.ops=setN(S.ops,n);break;case'COL':S.cols=setN(S.cols,n);break;case'SVC':{const L=String(S.svc||'').split('\n');L[n]=v;S.svc=L.join('\n');break}case'CON':{const L=String(S.contact||'').split('\n');L[n]=v;S.contact=L.join('\n');break}}}
 /* stage: one big page */
 let PT='log';
 function types(){const r=R(),T=[['cover','Cover']];if(r.o0)T.push(['ops','Operators']);T.push(['log','Log page']);if((+S.step||1)>1)T.push(['fill',S.fill==='blank'?'Blank page':'Notes page']);if(r.v0)T.push(['review','Review']);if(r.x0)T.push(['oos','Out of service']);return T}
