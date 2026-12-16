@@ -890,7 +890,7 @@ $('how').innerHTML=withDefault(()=>[[cover,'1. Start a book and make the cover y
 $('example').addEventListener('click',()=>{if(!window.jspdf)return;const doc=withDefault(()=>{const sv=S.review;S.review=1;S.oos=1;S.pages=6;return buildDoc()});
 const u=URL.createObjectURL(doc.output('blob')),a=document.createElement('a');a.href=u;a.download='OpLog example log book.pdf';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)});
 $('ed').appendChild($('panel'));$('panel').hidden=false;$('panel').removeAttribute('role');
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 acctUI();showLib();checkHash();
 (async()=>{for(let t=0;t<6&&!window.claude;t++)await new Promise(r=>setTimeout(r,500));
 try{dl=window.claude?await window.claude.use('downloads'):null}catch(e){dl=null}})();
