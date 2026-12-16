@@ -101,6 +101,11 @@ input[type=color]{height:44px;padding:4px}input[type=range]{padding:0;border:0;b
 #share .box button{width:100%}
 #share .box{max-height:100%;overflow:auto}
 [hidden]{display:none!important}
+header{min-width:0}#bname{flex:1 1 0;min-width:0;width:100%}
+.mv{cursor:ew-resize;touch-action:none}
+.row3{grid-template-columns:32px minmax(0,1.3fr) minmax(0,.6fr) minmax(0,1fr) 36px!important;gap:4px!important}
+.row3 input{font-size:16px;padding:8px 6px}.row3 .u{font-size:14px!important;height:34px!important}
+#panel,.sec,details.more,.pb{min-width:0;max-width:100%}
 #edit{display:none!important}
 .pills{display:flex;gap:8px;overflow-x:auto;padding:12px 16px 4px;max-width:640px;margin:0 auto;scrollbar-width:none}
 .pills button{flex:0 0 auto;min-height:38px;border-radius:999px;font-size:14px;padding:0 14px}
@@ -163,7 +168,7 @@ details.more[open]{padding-bottom:12px}
 <nav class="pills" id="pills" aria-label="Pages in this book"></nav>
 <div class="stage" id="stage"><div class="pagebox" id="prev"></div><div id="ovl"></div></div>
 <p class="cap" id="cap"></p>
-<p class="tapt" id="tapt">Tap any words on the page to type. Swipe to see the other pages.</p>
+<p class="tapt" id="tapt">Tap words to type. Drag a word sideways to move it. Swipe the page to see the others.</p>
 <div class="status" id="status" role="status" style="text-align:center"></div>
 <div class="acts2"><button type="button" id="undo2" disabled>Undo</button><button type="button" class="go" id="dl">Download PDF</button></div>
 <div class="jump" id="jump"><span>More settings below</span><a href="#sec-style">Cover style</a><a href="#sec-pages">Pages</a><a href="#sec-print">Print</a></div>
@@ -300,9 +305,9 @@ footer{border-top:1px solid var(--line);padding:18px 16px;text-align:center;font
 </div>
 <div id="entryBox">
 <details class="more"><summary>All lines as a list, with units</summary>
-<p class="hint">Drag ⠿ to reorder. Units print next to the blank.</p>
+<p class="hint">Drag ⠿ to reorder. Units print next to the blank. To move a word left or right on its line, drag it on the page.</p>
 <div id="lines"></div>
-<button type="button" id="addLine">Add line</button>
+<div class="grid2" style="margin-top:6px"><button type="button" id="addLine">Add line</button><button type="button" id="resetPos">Reset word spacing</button></div>
 <div class="f"><label for="sig">Last line (right)</label><input id="sig"></div>
 </details>
 </div>
@@ -392,23 +397,21 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const BLUE='#9fb9e3',RED='#e9a3ad';
 
 const dims=()=>{const z={'8.5x11':[612,792],'5.5x8.5':[396,612],'a4':[595.3,841.9],'6x9.5':[432,684]}[S.size];if(z)return z;const w=Math.min(17,Math.max(3,+S.cw||6)),h=Math.min(17,Math.max(3,+S.ch||9));return[w*72,h*72]};
-const entryRows=()=>[...S.lines.map((l,i)=>({l:l[0],m:l[1],r:l[2],u:[l[3]||'',l[4]||'',l[5]||''],li:i})),...Array.from({length:Math.max(0,+S.notes||0)},()=>({})),{r:S.sig,sig:true}];
+const entryRows=()=>[...S.lines.map((l,i)=>({l:l[0],m:l[1],r:l[2],u:[l[3]||'',l[4]||'',l[5]||''],ps:[l[6],l[7],l[8]],li:i})),...Array.from({length:Math.max(0,+S.notes||0)},()=>({})),{r:S.sig,sig:true}];
 
 function geo(W,H,rows){const top=H*.0702,bot=H*.947;const rh=(bot-top)/rows;
 return{W,H,top,rh,side:W*.0625,tl:W*.132,red:W*.111,lw:W*.174,rw:W*.243,fs:Math.min(rh*.5,10.5*W/432)}}
 
 function ruled(p,g,rows){for(let i=0;i<rows;i++){const y=g.top+(i+1)*g.rh;p.line(g.side,y,g.W-g.side,y,BLUE,.75)}
 p.line(g.red,g.H*.026,g.red,g.H*.974,RED,1.5)}
-function rowText(p,g,i,r){const y=g.top+(i+1)*g.rh-g.rh*.22,L=r.li!=null?'L:'+r.li+':':null;
-const yt=g.top+i*g.rh;if(p.hit){if(L){p.hit(g.side,yt,g.tl+g.lw-g.side,g.rh,L+'0',g.fs);p.hit(g.tl+g.lw,yt,g.W-g.side-g.rw-g.tl-g.lw,g.rh,L+'1',g.fs);p.hit(g.W-g.side-g.rw,yt,g.rw,g.rh,L+'2',g.fs)}
+function segX(g,r){const X0=g.tl,X1=g.W-g.side-4,d=[0,(g.lw)/(X1-X0),(g.W-g.side-g.rw-X0)/(X1-X0)];return[0,1,2].map(j=>{const v=r.ps&&r.ps[j];return X0+((v===''||v==null||isNaN(+v))?d[j]:+v)*(X1-X0)})}
+function rowText(p,g,i,r){const y=g.top+(i+1)*g.rh-g.rh*.22,L=r.li!=null?'L:'+r.li+':':null,yt=g.top+i*g.rh,end=g.W-g.side-4;
+const xs=segX(g,r),tx=[r.l,r.m,r.r];
+if(p.hit){if(L){const ord=[0,1,2].sort((a,b)=>xs[a]-xs[b]);ord.forEach((j,n)=>{const x0=n?(xs[ord[n-1]]+xs[j])/2:g.side,x1=n<2?(xs[j]+xs[ord[n+1]])/2:g.W-g.side;p.hit(x0,yt,x1-x0,g.rh,L+j,g.fs)})}
 if(r.sig)p.hit(g.W-g.side-g.rw,yt,g.rw,g.rh,'SIG',g.fs);if(r.kl)p.hit(g.side,yt,g.W-2*g.side,g.rh,r.kl,g.fs)}
-if(r.l)p.text(r.l,g.tl,y,g.fs,{b:1,k:r.kl||(L&&L+'0')});
-if(r.m)p.text(r.m,g.tl+g.lw,y,g.fs,{b:1,k:L&&L+'1'});
-if(r.r)p.text(r.r,g.W-g.side-g.rw,y,g.fs,{b:1,k:r.sig?'SIG':L&&L+'2'});
-if(r.u){const us=g.fs*.82,o={color:'#333333',align:'right'},end=g.W-g.side-4,rx=g.W-g.side-g.rw-6;
-if(r.u[0])p.text(r.u[0],r.m?g.tl+g.lw-4:r.r?rx:end,y,us,o);
-if(r.u[1])p.text(r.u[1],r.r?rx:end,y,us,o);
-if(r.u[2])p.text(r.u[2],end,y,us,o)}}
+if(r.sig){if(r.r)p.text(r.r,g.W-g.side-g.rw,y,g.fs,{b:1,k:'SIG'});return}
+tx.forEach((t,j)=>{if(t)p.text(t,xs[j],y,g.fs,{b:1,k:j===0?(r.kl||(L&&L+'0')):L&&L+j,mv:L&&j})});
+if(r.u){const us=g.fs*.82,o={color:'#333333',align:'right'};[0,1,2].forEach(j=>{if(!r.u[j])return;const nx=[0,1,2].filter(q=>tx[q]&&xs[q]>xs[j]).map(q=>xs[q]);p.text(r.u[j],(nx.length?Math.min(...nx)-5:end),y,us,o)})}}
 function tablePage(p,title,cols,rows,foot,ek){const[W,H]=dims();const s=W/432,side=W*.0625,top=H*.115,bot=H*(foot?.9:.947),rh=(bot-top)/(rows+1),fs=Math.min(rh*.42,9*s);
 p.text(title,side+2,H*.07,13*s,{b:1});
 const wts=cols.map(c=>Math.max(4,String(c).length+2)),sum=wts.reduce((a,b)=>a+b,0),tw=W-2*side;let x=side;const xs=[x];wts.forEach(w=>{x+=tw*w/sum;xs.push(x)});
@@ -501,7 +504,7 @@ function svgP(){const o=[];return{o,
 line:(a,b,c,d,col,w)=>o.push(`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="${col}" stroke-width="${w}"/>`),
 rect:(x,y,w,h,f,st,lw,rx)=>o.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}"${rx?` rx="${rx}"`:''} fill="${f||'none'}"${st?` stroke="${st}" stroke-width="${lw}"`:''}/>`),
 poly:(pts,f)=>o.push(`<polygon points="${pts.map(q=>q.join(',')).join(' ')}" fill="${f}"/>`),
-text:(t,x,y,fs,op={})=>{if(op.k){const w=String(t).length*(fs*.6+(op.ls||0)),x0=op.align==='right'?x-w:op.align==='center'?x-w/2:x;o.push(`<rect class="hk" data-fs="${fs}" data-k="${esc(op.k)}" x="${x0-2}" y="${y-fs}" width="${w+4}" height="${fs*1.35}" fill="transparent"/>`)}o.push(`<text${op.k?` data-k="${esc(op.k)}"`:''} x="${x}" y="${y}" font-size="${fs}" font-family="Helvetica,Arial,sans-serif" font-weight="${op.b?700:400}"${op.i?' font-style="italic"':''} fill="${op.color||'#111111'}"${op.ls?` letter-spacing="${op.ls}"`:''}${op.align==='right'?' text-anchor="end"':op.align==='center'?' text-anchor="middle"':''}>${esc(t)}</text>`)},
+text:(t,x,y,fs,op={})=>{if(op.k){const w=String(t).length*(fs*.6+(op.ls||0)),x0=op.align==='right'?x-w:op.align==='center'?x-w/2:x;o.push(`<rect class="hk${op.mv!=null?' mv':''}" data-fs="${fs}" data-k="${esc(op.k)}" x="${x0-2}" y="${y-fs}" width="${w+4}" height="${fs*1.35}" fill="transparent"/>`)}o.push(`<text${op.k?` data-k="${esc(op.k)}"`:''} x="${x}" y="${y}" font-size="${fs}" font-family="Helvetica,Arial,sans-serif" font-weight="${op.b?700:400}"${op.i?' font-style="italic"':''} fill="${op.color||'#111111'}"${op.ls?` letter-spacing="${op.ls}"`:''}${op.align==='right'?' text-anchor="end"':op.align==='center'?' text-anchor="middle"':''}>${esc(t)}</text>`)},
 hit:(x,y,w,h,k,fs)=>o.push(`<rect class="hk" data-fs="${fs||10}" data-k="${esc(k)}" x="${x}" y="${y}" width="${w}" height="${h}" fill="transparent"/>`),
 width:(t,fs)=>String(t||'').length*fs*.6,
 img:(d,x,y,w,h)=>o.push(`<image href="${d}" x="${x}" y="${y}" width="${w}" height="${h}"/>`)}}
@@ -546,6 +549,7 @@ function drawLines(){$('lines').innerHTML=S.lines.map((l,i)=>`<div class="row3" 
 
 $('lines').addEventListener('input',e=>{const t=e.target;if(t.dataset.i==null)return;S.lines[+t.dataset.i][+t.dataset.k]=t.value;render()});
 $('lines').addEventListener('click',e=>{const d=e.target.dataset.del;if(d==null)return;S.lines.splice(+d,1);drawLines();render()});
+$('resetPos').addEventListener('click',()=>{S.lines.forEach(l=>{l.length=Math.min(l.length,6)});render()});
 $('addLine').addEventListener('click',()=>{S.lines.push(['New line:','','']);drawLines();render()});
 const fields=['notes','sig','size','per','step','fill','ops','c1','c2','c3','c4','layout','cols','trows','cw','ch','review','oos','binding','sides','pages','opsPages','svc','contact'];
 function fill(){fields.forEach(f=>$(f).value=S[f]);$('coverBlank').checked=!!S.coverBlank;drawLines()}
@@ -632,7 +636,7 @@ async function pack(o){const st=new Blob([JSON.stringify(o)]).stream().pipeThrou
 async function unpack(t){const st=new Blob([unb64(t)]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return JSON.parse(await new Response(st).text())}
 function addShared(o){if(!o||typeof o!=='object'||!o.S||typeof o.S!=='object')throw 0;
 const name=String(o.name||'Shared book').slice(0,80);const st=Object.assign(structuredClone(DEF),o.S);
-if(!Array.isArray(st.lines))st.lines=structuredClone(DEF.lines);st.lines=st.lines.filter(Array.isArray).map(l=>[0,1,2,3,4,5].map(i=>String(l[i]??'').slice(0,60)));
+if(!Array.isArray(st.lines))st.lines=structuredClone(DEF.lines);st.lines=st.lines.filter(Array.isArray).map(l=>[0,1,2,3,4,5,6,7,8].map(i=>i>5?(l[i]===''||l[i]==null||isNaN(+l[i])?'':Math.max(0,Math.min(.92,+l[i]))):String(l[i]??'').slice(0,60)));
 const lg=o.logo&&typeof o.logo.d==='string'&&o.logo.d.startsWith('data:image/png')?{d:o.logo.d,ar:+o.logo.ar||1}:null;
 const b={id:uid(),name,updated:Date.now(),S:st,logo:lg};LIB.books.push(b);persist();return b}
 let SH=null;
@@ -742,7 +746,7 @@ $('prev').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(T
 $('cap').textContent={cover:'Cover · '+rng(...r.c),ops:`Operators · repeats ${r.o0}× · ${rng(...r.o)}`,log:st>1?`${L} log pages, every ${['','','other','3rd','4th'][st]} page · ${rng(...r.l)}`:`Log page · repeats ${r.n}× · ${rng(...r.l)}`,fill:`${r.n-L} pages between log pages`,review:`Supervisor review · ${rng(...r.v)}`,oos:`Out-of-service and tags · ${rng(...r.x)}`}[PT];
 $('tapt').hidden=!!(CUR&&CUR.ro);placeEd()}
 $('pills').addEventListener('click',e=>{const b=e.target.closest('[data-pt]');if(!b)return;closeEd();PT=b.dataset.pt;drawStage()});
-let sx=null,sy=null;$('stage').addEventListener('touchstart',e=>{if(EK)return;sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
+let sx=null,sy=null;$('stage').addEventListener('touchstart',e=>{if(EK||e.target.closest('.mv')){sx=null;return}sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
 $('stage').addEventListener('touchend',e=>{if(sx===null)return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;sx=null;if(Math.abs(dx)<60||Math.abs(dx)<Math.abs(dy)*1.5)return;
 const T=types().map(t=>t[0]),i=T.indexOf(PT),n=i+(dx<0?1:-1);if(n<0||n>=T.length)return;closeEd();PT=T[n];drawStage()});
 /* type right on the page */
@@ -757,7 +761,16 @@ const line=k.startsWith('L:');$('lineDock').hidden=!line;
 inp.addEventListener('input',()=>{setK(EK,inp.value);drawLines();render()});
 inp.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();closeEd()}})}
 function closeEd(){EK=null;$('ovl').innerHTML='';$('lineDock').hidden=true}
-$('stage').addEventListener('click',e=>{if(e.target.closest('#ovl'))return;const t=e.target.closest('[data-k]');if(!t){closeEd();return}openEd(t.dataset.k)});
+let DR=null,DRAGGED=false;
+$('stage').addEventListener('pointerdown',e=>{const t=e.target.closest('.mv');if(!t||(CUR&&CUR.ro)||EK)return;const k=t.dataset.k.split(':');DR={i:+k[1],j:+k[2],x:e.clientX,on:false,id:e.pointerId}});
+$('stage').addEventListener('pointermove',e=>{if(!DR||e.pointerId!==DR.id)return;if(!DR.on){if(Math.abs(e.clientX-DR.x)<8)return;DR.on=true;try{$('stage').setPointerCapture(e.pointerId)}catch(_){}}
+e.preventDefault();const svg=$('prev').querySelector('svg');const rc=svg.getBoundingClientRect(),[W,H]=dims(),sc=rc.width/W;
+const N=R().end,gt=gutter(N),kk=(W-gt)/W,sx2=(e.clientX-rc.left)/sc,x=(sx2-gt)/kk;
+const E=entryRows(),per=+S.per,rows=per*E.length+(per-1),g=geo(W,H,rows),X0=g.tl,X1=g.W-g.side-4;
+let v=Math.round(Math.max(0,Math.min(.92,(x-X0)/(X1-X0)))*100)/100;const ln=S.lines[DR.i];while(ln.length<9)ln.push('');ln[6+DR.j]=v;drawStage()});
+const endWordDrag=e=>{if(!DR)return;if(DR.on){DRAGGED=true;render();setTimeout(()=>DRAGGED=false,350)}DR=null};
+$('stage').addEventListener('pointerup',endWordDrag);$('stage').addEventListener('pointercancel',endWordDrag);
+$('stage').addEventListener('click',e=>{if(DRAGGED){e.preventDefault();return}if(e.target.closest('#ovl'))return;const t=e.target.closest('[data-k]');if(!t){closeEd();return}openEd(t.dataset.k)});
 $('lineDock').addEventListener('pointerdown',e=>e.preventDefault());
 $('lineDock').addEventListener('click',e=>{const a=e.target.closest('[data-la]');if(!a||!EK)return;const act=a.dataset.la,p=EK.split(':'),i=+p[1],j=p[2];
 if(act==='ok')return closeEd();
