@@ -402,7 +402,7 @@ const entryRows=()=>[...S.lines.map((l,i)=>({l:l[0],m:l[1],r:l[2],u:[l[3]||'',l[
 function geo(W,H,rows){const top=H*.0702,bot=H*.947;const rh=(bot-top)/rows;
 return{W,H,top,rh,side:W*.0625,tl:W*.132,red:W*.111,lw:W*.174,rw:W*.243,fs:Math.min(rh*.5,10.5*W/432)}}
 
-function ruled(p,g,rows){for(let i=0;i<rows;i++){const y=g.top+(i+1)*g.rh;p.line(g.side,y,g.W-g.side,y,BLUE,.75)}
+function ruled(p,g,rows){for(let i=0;i<=rows;i++){const y=g.top+i*g.rh;p.line(g.side,y,g.W-g.side,y,BLUE,.75)}
 p.line(g.red,g.H*.026,g.red,g.H*.974,RED,1.5)}
 function segX(g,r){const X0=g.tl,X1=g.W-g.side-4,d=[0,(g.lw)/(X1-X0),(g.W-g.side-g.rw-X0)/(X1-X0)];return[0,1,2].map(j=>{const v=r.ps&&r.ps[j];return X0+((v===''||v==null||isNaN(+v))?d[j]:+v)*(X1-X0)})}
 function rowText(p,g,i,r){const y=g.top+(i+1)*g.rh-g.rh*.22,L=r.li!=null?'L:'+r.li+':':null,yt=g.top+i*g.rh,end=g.W-g.side-4;
