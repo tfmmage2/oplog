@@ -101,6 +101,11 @@ input[type=color]{height:44px;padding:4px}input[type=range]{padding:0;border:0;b
 #share .box button{width:100%}
 #share .box{max-height:100%;overflow:auto}
 [hidden]{display:none!important}
+#tour{position:fixed;inset:0;z-index:40;pointer-events:none}
+.tspot{position:fixed;border-radius:12px;box-shadow:0 0 0 9999px #000a;outline:3px solid #ffd23f;transition:all .25s ease;pointer-events:none}
+.tcard{position:fixed;left:50%;transform:translateX(-50%);width:min(420px,calc(100vw - 24px));background:var(--card);color:var(--ink);border-radius:14px;padding:16px;box-shadow:0 10px 40px #0007;pointer-events:auto}
+.tcard h2{margin:2px 0 6px;font-size:19px}.tcard p{margin:0;font-size:15px;line-height:1.45}.tstep{font-size:13px;color:var(--mute)}
+.tbtns{display:flex;gap:8px;margin-top:14px}.tbtns button{min-height:44px}.tbtns #tSkip{margin-right:auto;border:0;background:none;color:var(--mute)}
 header{min-width:0}#bname{flex:1 1 0;min-width:0;width:100%}
 .mv{cursor:ew-resize;touch-action:none}
 .row3{grid-template-columns:32px minmax(0,1.3fr) minmax(0,.6fr) minmax(0,1fr) 36px!important;gap:4px!important}
@@ -151,6 +156,7 @@ details.more[open]{padding-bottom:12px}
 <button id="acct" type="button" style="background:#fff;color:#000;border-color:#fff">Sign in</button>
 <input id="bname" aria-label="Book name" hidden>
 <button id="edit" type="button" aria-expanded="false" aria-controls="panel" hidden>Edit</button>
+<button id="tut" type="button" style="background:none;color:#fff;border-color:#555;font-size:14px;padding:0 10px">Tutorial</button>
 </header>
 <section class="lib" id="lib">
 <p style="margin:0 0 14px;font-size:17px"><strong>Build and print your own operator log book.</strong> Start a new book or open one you've made.</p>
@@ -222,6 +228,9 @@ footer{border-top:1px solid var(--line);padding:18px 16px;text-align:center;font
 <p id="siMsg" role="status" style="color:var(--ink)"></p>
 <button type="button" id="siClose">Close</button>
 </form></div>
+<div id="tour" hidden><div class="tspot" id="tSpot"></div><div class="tcard" role="dialog" aria-live="polite" aria-label="Tutorial">
+<div class="tstep" id="tStep"></div><h2 id="tTitle"></h2><p id="tText"></p>
+<div class="tbtns"><button type="button" id="tSkip">Skip</button><button type="button" id="tBack">Back</button><button type="button" class="go" id="tNext" style="width:auto">Next</button></div></div></div>
 <div id="book" hidden role="dialog" aria-label="Whole book preview"><div class="bbox">
 <div class="bh"><strong id="bkPos">Page 1</strong><button type="button" id="bkClose">Close</button></div>
 <div class="bpage" id="bkPage"></div>
@@ -780,6 +789,38 @@ if(act==='add'){S.lines.splice(i+1,0,['New line:','','']);EK=`L:${i+1}:0`}
 if(act==='del'){S.lines.splice(i,1);drawLines();render();return closeEd()}
 drawLines();render();openEd(EK)});
 addEventListener('resize',placeEd);
+/* tutorial */
+const TOUR=[
+{v:'lib',el:'presetBooks',t:'Start a new book',x:'Pick a starting point. Each one is fully editable, so choose the closest and change the rest.'},
+{v:'lib',el:'books',t:'My books',x:'Your books show here. Tap one to open it. Rename, Copy, Share and Delete are under each book.'},
+{v:'lib',el:'acct',t:'Sign in',x:'Sign in to keep your books in your account and open them on any phone or computer. Only you can see or change them.'},
+{v:'ed',el:'pills',t:'Your pages',x:'Switch between the cover, the Operators page and the log page. You can also swipe the page left or right.'},
+{v:'ed',el:'stage',t:'Type right on the page',x:'Tap any words to change them. Changing one entry changes every entry on every page. Drag a word sideways to move it on its line.'},
+{v:'ed',el:'dl',t:'Download',x:'When it looks right, download the whole book as a PDF, ready for a print shop. Undo is right beside it.'},
+{v:'ed',el:'sec-style',t:'Cover style',x:'Scroll down for the cover: ready-made styles, colours, a logo and the label box with a gold title.'},
+{v:'ed',el:'sec-pages',t:'Pages',x:'Set how many log pages the book has, entries per page, an hourly table, notes pages, an Operators page and back pages.'},
+{v:'ed',el:'sec-print',t:'Print',x:'Choose the binding and page size. It tells you exactly what to ask the print shop for, and Find a print shop lists shops near you.'},
+{v:'ed',el:'back',t:'Share it',x:'Go back to My books and tap Share to send a book to your team. They get their own copy, and yours stays the same. That is it!'}];
+let TI=-1;
+function tourShow(){const st=TOUR[TI];if(!st)return tourEnd();
+if(st.v==='ed'&&$('ed').hidden){if(!LIB.books.length){const k='rounds',pr=PRESETS[k];const s2=structuredClone(DEF);s2.lines=structuredClone(pr.lines);s2.notes=pr.notes;s2.cv=structuredClone(LOOKS['Black']);
+const b={id:uid(),name:'My first log book',updated:Date.now(),S:s2,logo:null};LIB.books.push(b);persist()}openBook([...LIB.books].sort((a,b)=>b.updated-a.updated)[0].id)}
+if(st.v==='lib'&&!$('ed').hidden){save();showLib()}
+const el=$(st.el);if(!el||!el.offsetParent&&el.id!=='acct'){TI+=1;return tourShow()}
+{const hb=document.querySelector('header').offsetHeight||70,r0=el.getBoundingClientRect();if(r0.height>innerHeight*.5){window.scrollBy(0,r0.top-hb-12)}else{window.scrollBy(0,r0.top-(innerHeight-r0.height)/2+40)}}
+{$('tStep').textContent=`Step ${TI+1} of ${TOUR.length}`;$('tTitle').textContent=st.t;$('tText').textContent=st.x;
+$('tBack').disabled=TI===0;$('tNext').textContent=TI===TOUR.length-1?'Finish':'Next';tourPlace();setTimeout(tourPlace,60);$('tNext').focus({preventScroll:true})}}
+function tourPlace(){if(TI<0)return;const el=$(TOUR[TI].el);if(!el)return;const r=el.getBoundingClientRect(),pad=6,sp=$('tSpot'),card=document.querySelector('.tcard'),ch=card.offsetHeight||190,hb=document.querySelector('header').offsetHeight||70;
+const tall=r.height>innerHeight*.5;let top=Math.max(tall?hb+4:4,r.top-pad),bot=Math.min(r.bottom+pad,tall?innerHeight-ch-22:innerHeight-4);if(bot-top<40)bot=top+40;
+sp.style.left=Math.max(4,r.left-pad)+'px';sp.style.top=top+'px';sp.style.width=Math.min(innerWidth-8,r.width+pad*2)+'px';sp.style.height=(bot-top)+'px';
+const below=innerHeight-bot,above=top;card.style.top=(tall||below>=ch+16?Math.min(bot+10,innerHeight-ch-12):above>=ch+16?top-ch-10:innerHeight-ch-12)+'px'}
+function tourEnd(){TI=-1;$('tour').hidden=true;try{localStorage.setItem('oplog-toured','1')}catch(e){}}
+$('tut').addEventListener('click',()=>{TI=$('ed').hidden?0:3;$('tour').hidden=false;tourShow()});
+$('tNext').addEventListener('click',()=>{TI++;if(TI>=TOUR.length)return tourEnd();tourShow()});
+$('tBack').addEventListener('click',()=>{if(TI>0){TI--;tourShow()}});
+$('tSkip').addEventListener('click',tourEnd);
+document.addEventListener('keydown',e=>{if(TI<0)return;if(e.key==='Escape')tourEnd();if(e.key==='ArrowRight')$('tNext').click();if(e.key==='ArrowLeft')$('tBack').click()});
+addEventListener('resize',tourPlace);addEventListener('scroll',tourPlace,true);
 /* undo */
 let UNDO=[],LAST=null,NOUNDO=false;
 function track(){const j=JSON.stringify(S);if(LAST!==null&&j!==LAST&&!NOUNDO){UNDO.push(LAST);if(UNDO.length>60)UNDO.shift()}LAST=j;NOUNDO=false;$('undo2').disabled=$('undo').disabled=!UNDO.length}
