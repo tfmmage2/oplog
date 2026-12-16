@@ -109,6 +109,7 @@ input[type=color]{height:44px;padding:4px}input[type=range]{padding:0;border:0;b
 #fb,#acctSheet{position:fixed;inset:0;background:#0007;z-index:22;display:flex;align-items:flex-end;justify-content:center}
 .sheetx .box{background:var(--card);color:var(--ink);width:min(520px,100%);border-radius:16px 16px 0 0;padding:18px;display:flex;flex-direction:column;gap:10px;max-height:92%;overflow:auto}
 .sheetx h2{margin:0}.sheetx p{margin:0;color:var(--mute);font-size:14px}.sheetx .box>button{width:100%}
+#delAcct:disabled{opacity:.45;cursor:not-allowed}
 #tour{position:fixed;inset:0;z-index:40;pointer-events:none}
 .tspot{position:fixed;border-radius:12px;box-shadow:0 0 0 9999px #000a;outline:3px solid #ffd23f;transition:all .25s ease;pointer-events:none}
 .tcard{position:fixed;left:50%;transform:translateX(-50%);width:min(420px,calc(100vw - 24px));background:var(--card);color:var(--ink);border-radius:14px;padding:16px;box-shadow:0 10px 40px #0007;pointer-events:auto}
@@ -246,7 +247,11 @@ footer{border-top:1px solid var(--line);padding:18px 16px;text-align:center;font
 <div id="acctSheet" class="sheetx" hidden role="dialog" aria-label="Your account"><div class="box">
 <h2>Your account</h2><p id="acctWho"></p>
 <button type="button" class="go" id="signOut" style="max-width:none">Sign out</button>
-<button type="button" id="delAcct" style="color:#b3261e">Delete my account</button>
+<details class="more" id="delBox"><summary style="color:#b3261e">Delete my account</summary>
+<p style="margin:4px 0 8px">This deletes your account, all your books, team shares and share links. It can't be undone. Type <b>DELETE ACCOUNT</b> to confirm.</p>
+<label for="delType">Type DELETE ACCOUNT</label><input id="delType" autocomplete="off" autocapitalize="characters" spellcheck="false">
+<button type="button" id="delAcct" disabled style="width:100%;margin-top:8px;background:#b3261e;color:#fff;border-color:#b3261e">Delete my account forever</button>
+</details>
 <p id="acctStat" role="status" style="color:var(--ink)"></p>
 <button type="button" id="acctClose">Close</button></div></div>
 <div id="tour" hidden><div class="tspot" id="tSpot"></div><div class="tcard" role="dialog" aria-live="polite" aria-label="Tutorial">
@@ -719,7 +724,7 @@ const AE={'auth/invalid-email':'That email address doesn\'t look right.','auth/m
 const siMsg=t=>{$('siMsg').textContent=t};const aerr=e=>siMsg(AE[e&&e.code]||'That didn\'t work. Please try again.');
 const closeSI=()=>{$('signin').hidden=true;$('siPass').value='';siMsg('')};
 $('acct').addEventListener('click',async()=>{if(!window.firebase)return flash('Sign-in could not load. Check your connection and reload.');
-if(USER){$('acctWho').textContent='Signed in as '+(USER.email||'you');$('acctStat').textContent='';$('acctSheet').hidden=false;return}$('signin').hidden=false;$('siEmail').focus()});
+if(USER){$('acctWho').textContent='Signed in as '+(USER.email||'you');$('acctStat').textContent='';$('delType').value='';$('delAcct').disabled=true;$('delBox').open=false;$('acctSheet').hidden=false;return}$('signin').hidden=false;$('siEmail').focus()});
 $('siClose').addEventListener('click',closeSI);$('signin').addEventListener('click',e=>{if(e.target===$('signin'))closeSI()});
 $('siGoogle').addEventListener('click',async()=>{siMsg('');try{await firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider());closeSI()}catch(e){if(e&&(e.code==='auth/popup-closed-by-user'||e.code==='auth/cancelled-popup-request'))return;aerr(e)}});
 const creds=()=>[$('siEmail').value.trim(),$('siPass').value];
@@ -828,7 +833,8 @@ $('fbStat').textContent='Sending…';try{await DB.collection('feedback').add({ms
 /* account */
 $('acctClose').addEventListener('click',()=>{$('acctSheet').hidden=true});$('acctSheet').addEventListener('click',e=>{if(e.target===$('acctSheet'))$('acctSheet').hidden=true});
 $('signOut').addEventListener('click',async()=>{await firebase.auth().signOut();$('acctSheet').hidden=true});
-$('delAcct').addEventListener('click',async()=>{const b=$('delAcct');if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Tap again to delete your account and all its books';setTimeout(()=>{delete b.dataset.sure;b.textContent='Delete my account'},5000);return}
+$('delType').addEventListener('input',()=>{$('delAcct').disabled=$('delType').value.trim()!=='DELETE ACCOUNT'});
+$('delAcct').addEventListener('click',async()=>{if($('delType').value.trim()!=='DELETE ACCOUNT')return;
 if(!USER||!DB)return;$('acctStat').textContent='Deleting…';try{const uid=USER.uid;const q=await DB.collection('users').doc(uid).collection('books').get();for(const d of q.docs){await d.ref.delete();await DB.collection('teamBooks').doc(d.id).delete().catch(()=>{})}
 const sh=await DB.collection('shares').where('owner','==',uid).get();for(const d of sh.docs)await d.ref.delete();await USER.delete();LIB={books:[]};$('acctSheet').hidden=true;flash('Your account and its books were deleted.')}
 catch(x){$('acctStat').textContent=x&&x.code==='auth/requires-recent-login'?'For safety, sign out, sign in again, then delete.':'Could not delete. Please try again.'}});
